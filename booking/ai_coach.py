@@ -20,6 +20,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from .wish import excluded_by_wish
 from .ai_prompts import build_messages, build_workout_messages, load_exercises, ranked  # noqa: F401  (build_messages: week 13)
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -102,7 +103,7 @@ def parse_workout(text, allowed, default_sets, cardio_sets, groups_of):
         if not re.fullmatch(r"[\w\s,./x×+-]{3,40}", sets):
             sets = cardio_sets if groups_of[ex_id] == "cardio" else default_sets
         items.append({"id": ex_id, "sets": sets, "done": False})
-    if not 3 <= len(items) <= 7:
+    if len(items) < 2:                                   # almost nothing usable: the answer is not trusted
         raise ValueError("bad answer")
     return items[:6], str(data.get("note", "")).strip()[:300]
 
@@ -122,9 +123,11 @@ def redo_workout(user, workout, lang="en", wish=""):
     ex = {e["id"]: e for e in data["exercises"]}
     visits = visits_30(user)
     beginner = visits < BEGINNER_VISITS
-    allowed = {i for i, e in ex.items() if not (beginner and e["equipment"] == "barbell")}
+    banned, reasons = excluded_by_wish(wish)          # "штанги нету" -> every barbell exercise, checked by code
+    allowed = {i for i, e in ex.items() if not (beginner and e["equipment"] == "barbell")} - banned
     if not ai_enabled():
-        workout.items = wp.build_day(user, workout.program_day, avoid=[i["id"] for i in workout.items])
+        workout.items = (wp.build_day(user, workout.program_day, avoid=banned | {i["id"] for i in workout.items})
+                         or wp.build_day(user, workout.program_day, avoid=banned))
         workout.source, workout.note = "plan", "AI is not connected on this server yet. Here is another variant from our table."
         workout.save(update_fields=["items", "source", "note"])
         return workout, False
@@ -134,14 +137,23 @@ def redo_workout(user, workout, lang="en", wish=""):
                         for w in recent if w.rating)
     groups = [g for g, _ in wp.DAY_GROUPS[workout.program_day]] + (["cardio"] if goal == "lose" else [])
     system, prompt = build_workout_messages(
-        profile, wp.DAY_TITLE.get(workout.program_day, ""), groups, [i["id"] for i in workout.items], last, ratings,
-        wish, visits, beginner, set(user.favorites.values_list("exercise", flat=True)), lang)
+        profile, wp.DAY_TITLE.get(workout.program_day, ""), groups,
+        [i["id"] for i in workout.items if i["id"] not in banned], last, ratings,
+        wish, visits, beginner, set(user.favorites.values_list("exercise", flat=True)), lang,
+        banned=banned, reasons=reasons)
     text, model = call_openrouter(system, prompt)
     strength, cardio = data["prescription"][goal]
     try:
         items, note = parse_workout(text, allowed, strength, cardio, {i: e["group"] for i, e in ex.items()})
     except (ValueError, json.JSONDecodeError) as e:
         raise RuntimeError("AI is not available now") from e
+    if len(items) < 4:                                   # forbidden ones were thrown away: fill from our table
+        have = {i["id"] for i in items}
+        for extra in wp.build_day(user, workout.program_day, avoid=banned | have):
+            if len(items) >= 4:
+                break
+            if extra["id"] in allowed:
+                items.append(extra)
     AiAdvice.objects.create(user=user, lang=lang, goal=goal, model_name=model[:40],
                             text=json.dumps({"wish": wish, "answer": text}, ensure_ascii=False))
     workout.items, workout.source, workout.note = items, "ai", note

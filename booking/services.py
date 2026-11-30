@@ -22,7 +22,7 @@ Business rules of the system (one place for all rules).
   cancel_class()      the class does not take place: bookings cancelled, queue closed, everybody notified
   reassign_trainer()  trainer is ill / left: his future classes go to another trainer (busy ones are skipped)
   (week 14) Bakhyt · QR pass with a signature (passcode.py), camera scanner at the front desk,
-  gate_check()        turnstile tablet: signed QR only -> green (visit counted) / red (reason), every scan logged
+  gate_check()        turnstile tablet: fresh dynamic QR only, each code once -> green / red (reason), every scan logged
   reissue_pass()      new QR code, the old one stops working
   get_role()          Bakhyt  · member / trainer / reception / admin / gate
   (week 13) Bakhyt: every new visit and attended class gives flames, see gamification.py
@@ -191,7 +191,9 @@ def find_member(code):
     from .passcode import read_scan
     try:
         code, _signed = read_scan(code)
-    except ValueError:
+    except ValueError as e:
+        if str(e) in ("expired", "old"):
+            raise BookingError("BAD_QR", "This QR code is out of date. Ask the member to show the code on the screen now")
         raise BookingError("BAD_QR", "This QR code is not valid. Ask the member to open the pass in the app again")
     code = (code or "").strip().lower()
     try:
@@ -728,25 +730,34 @@ def reassign_trainer(admin, from_id, to_id, day_from=None, day_to=None):
 
 
 # ---------------------------------------------------------------- Bakhyt (week 14): QR scanners, turnstile
-def log_scan(place, staff, user, ok, result):
+def log_scan(place, staff, user, ok, result, token=""):
     from .models import ScanLog
     return ScanLog.objects.create(place=place, scanned_by=staff if staff and staff.is_authenticated else None,
-                                  user=user, ok=ok, result=result)
+                                  user=user, ok=ok, result=result, token=token)
 
 
 def gate_check(staff, text):
     """The turnstile reads a QR code. Only a signed QR of our app opens it.
     Returns a dict for the screen: ok (green / red), name, title, detail. The visit and today's classes are
     counted by check_in() exactly like at the front desk."""
-    from .passcode import read_scan
+    from .models import ScanLog
+    from .passcode import read_scan, scan_token
     try:
         code, signed = read_scan(text)
-    except ValueError:
+    except ValueError as e:
+        if str(e) in ("expired", "old"):           # screenshot, photo of a phone, the old fixed QR code
+            log_scan("gate", staff, None, False, "OLD_QR")
+            return {"ok": False, "title": "QR code is out of date", "detail": "Show the code that is on the screen now"}
         log_scan("gate", staff, None, False, "BAD_QR")
         return {"ok": False, "title": "QR code is not valid", "detail": "Open the pass in the QUAT app again"}
     if not signed:
         log_scan("gate", staff, None, False, "NOT_OUR_QR")
         return {"ok": False, "title": "This is not a QUAT pass", "detail": "Show the QR code from the app"}
+    token = scan_token(text)
+    if ScanLog.objects.filter(place="gate", ok=True, token=token).exists():     # one code = one entry
+        log_scan("gate", staff, None, False, "USED_QR", token)
+        return {"ok": False, "title": "This QR code was already used",
+                "detail": "Wait a few seconds for the new code on the pass screen"}
     try:
         user = find_member(code)
     except BookingError:
@@ -761,7 +772,7 @@ def gate_check(staff, text):
     except BookingError as e:
         log_scan("gate", staff, user, False, e.code)
         return {"ok": False, "name": name, "title": e.message, "detail": "Please go to the front desk"}
-    log_scan("gate", staff, user, True, "visit" if counted else "again")
+    log_scan("gate", staff, user, True, "visit" if counted else "again", token)
     left = visit.membership.visits_left()
     if counted:
         detail = "Visit counted" + (f" · {left} visits left" if left is not None else "")

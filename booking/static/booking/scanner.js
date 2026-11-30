@@ -72,6 +72,9 @@
       if (text === last && now - lastAt < 4000) { next(); return; }   // the same pass held in front of the camera
       last = text; lastAt = now;
       if (navigator.vibrate) navigator.vibrate(40);
+      var aim = video.parentNode && video.parentNode.querySelector('.aim');   // frame turns green for a moment
+      if (aim) { aim.classList.remove('hit'); void aim.offsetWidth; aim.classList.add('hit');
+        setTimeout(function () { aim.classList.remove('hit'); }, 700); }
       onCode(text);
       next();
     }

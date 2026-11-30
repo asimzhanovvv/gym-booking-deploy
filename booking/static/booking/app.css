@@ -230,11 +230,35 @@ textarea:focus{border-color:var(--text);outline:none}
 /* Bakhyt (week 14): QR pass, camera scanner, turnstile screen */
 .qrbox{background:#fff;border-radius:18px;padding:6px;display:flex;justify-content:center}
 .qrbox .qr{display:block;width:min(100%,300px);height:auto;image-rendering:pixelated}
+.qrbox.fresh .qr{animation:qrfresh .35s ease-out}
+@keyframes qrfresh{from{opacity:.35;transform:scale(.97)}to{opacity:1;transform:none}}
+.qrlive{display:flex;align-items:center;gap:10px;color:#55524C;font-size:13px}
+.qrtimer{flex:1;height:4px;border-radius:4px;background:#E6E2DC;overflow:hidden}
+.qrtimer i{display:block;height:100%;background:#D7192A;border-radius:4px;transform-origin:left;transform:scaleX(1);transition:transform .25s linear}
 .scanner,.gatecam{position:relative;overflow:hidden;border-radius:var(--r);background:#000;aspect-ratio:4/3}
 .scanner video,.gatecam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scanner .close{position:absolute;left:auto;right:10px;top:10px;background:rgba(0,0,0,.5);color:#fff;border:0}
-.aim{position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;pointer-events:none;
-box-shadow:0 0 0 2000px rgba(0,0,0,.35);outline:3px solid rgba(255,255,255,.9);outline-offset:-3px}
+/* week 14: scanning animation. Corners of the frame breathe, a red laser line runs up and down,
+   when a code is read the frame turns green for a moment (scanner.js adds .hit) */
+.aim{--c:rgba(255,255,255,.95);position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;pointer-events:none;overflow:hidden;
+box-shadow:0 0 0 2000px rgba(0,0,0,.42);
+background:linear-gradient(var(--c),var(--c)) left top/36px 4px,linear-gradient(var(--c),var(--c)) left top/4px 36px,
+linear-gradient(var(--c),var(--c)) right top/36px 4px,linear-gradient(var(--c),var(--c)) right top/4px 36px,
+linear-gradient(var(--c),var(--c)) left bottom/36px 4px,linear-gradient(var(--c),var(--c)) left bottom/4px 36px,
+linear-gradient(var(--c),var(--c)) right bottom/36px 4px,linear-gradient(var(--c),var(--c)) right bottom/4px 36px;
+background-repeat:no-repeat;animation:aimbreath 2.4s ease-in-out infinite}
+.aim::before{content:"";position:absolute;left:6%;right:6%;top:0;height:3px;border-radius:3px;
+background:linear-gradient(90deg,transparent,#FF4655 18%,#fff 50%,#FF4655 82%,transparent);
+box-shadow:0 0 14px 3px rgba(255,70,85,.75),0 0 40px 8px rgba(255,70,85,.35);animation:laser 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
+.aim::after{content:"";position:absolute;left:0;right:0;top:0;height:38%;
+background:linear-gradient(180deg,transparent,rgba(255,70,85,.18));animation:sweep 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
+.aim.hit{--c:#2BC275;animation:aimhit .5s ease-out}
+.aim.hit::before,.aim.hit::after{opacity:0}
+@keyframes laser{from{top:6px}to{top:calc(100% - 9px)}}
+@keyframes sweep{from{transform:translateY(-100%)}to{transform:translateY(165%)}}
+@keyframes aimbreath{50%{transform:translate(-50%,-50%) scale(1.025)}}
+@keyframes aimhit{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(.94)}100%{transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.aim,.aim::before,.aim::after{animation:none}}
 .gate{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;max-width:720px;margin:0 auto}
 .gatehead{display:flex;justify-content:space-between;align-items:center;width:100%}
 .brandline{display:flex;align-items:center;gap:10px;font:700 26px var(--display);letter-spacing:.06em}
@@ -442,3 +466,28 @@ input,select,textarea{font-size:max(16px,1em)}            /* iPhone does not zoo
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--panel)}}
 /* smooth change of the theme */
 html.theming,html.theming *{transition:background-color .25s,color .25s,border-color .25s!important}
+/* week 14: loading line while the next page is on its way (the tab bar sets html.leaving) */
+html.leaving::before{content:"";position:fixed;z-index:100;top:env(safe-area-inset-top,0px);left:0;right:0;height:3px;background:var(--red-hi);
+transform-origin:left;transform:scaleX(0);animation:leaving 1.6s cubic-bezier(.1,.7,.2,1) forwards;pointer-events:none}
+@keyframes leaving{to{transform:scaleX(.9)}}
+/* week 14: AI coach "thinking" while the workout is generated */
+.aithink{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:8px 0 4px}
+.orb{position:relative;width:104px;height:104px}
+.orb i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#FF4655,#FFB547,#D7192A,#7A0F1A,#FF4655);
+filter:blur(12px);opacity:.8;animation:orbspin 2.4s linear infinite}
+.orb i:nth-child(2){inset:14px;filter:blur(3px);opacity:.95;animation-duration:3.4s;animation-direction:reverse}
+.orb i:nth-child(3){inset:32px;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.25) 62%,transparent 70%);filter:none;opacity:1;animation:orbpulse 1.4s ease-in-out infinite}
+@keyframes orbspin{to{transform:rotate(360deg)}}
+@keyframes orbpulse{50%{transform:scale(.8);opacity:.65}}
+.shimmer{background:linear-gradient(100deg,var(--text) 35%,var(--red-hi) 50%,var(--text) 65%) 0 0/250% 100%;
+-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.2s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+.thinksteps{list-style:none;display:flex;flex-direction:column;gap:10px;text-align:left;padding:0;margin:0;width:100%;max-width:300px}
+.thinksteps li{display:flex;align-items:center;gap:12px;color:var(--mute);opacity:.4;transition:opacity .3s,color .3s,transform .3s}
+.thinksteps li::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;flex:none;box-sizing:border-box}
+.thinksteps li.on{opacity:1;color:var(--text);transform:translateX(4px)}
+.thinksteps li.on::before{border-color:var(--red-hi);border-right-color:transparent;animation:orbspin .8s linear infinite}
+.thinksteps li.done{opacity:1;color:var(--text)}
+.thinksteps li.done::before{border-color:#2BC275;background:#2BC275 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/11px no-repeat}
+@media (prefers-reduced-motion:reduce){.orb i,.shimmer,.thinksteps li.on::before{animation:none}}
+

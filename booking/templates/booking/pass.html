@@ -1,4 +1,4 @@
-{% extends "booking/base.html" %}{% load gym_tags %}{% block title %}My pass · QUAT gym{% endblock %}
+{% extends "booking/base.html" %}{% load gym_tags static %}{% block title %}My pass · QUAT gym{% endblock %}
 {% block content %}<div class="passscreen" style="position:relative">
 <a class="iconbtn close" href="{% url 'home' %}" aria-label="Close"><svg width="22" height="22" aria-hidden="true"><use href="#i-x"/></svg></a>
 <span class="tag">My pass</span>
@@ -7,8 +7,10 @@
 <div class="passcard">
 <div class="between"><span class="tag">QUAT gym · member</span><span class="tag">{% if membership %}{{ membership.plan.name }}{% elif pending %}waiting for payment{% else %}no membership{% endif %}</span></div>
 <div class="num" style="font-size:30px;text-transform:uppercase">{{ user.get_full_name|default:user.username }}</div>
-<div class="qrbox">{% qrcode profile %}</div>
+<div class="qrbox" id="qr" data-code="{{ profile.code }}" data-seed="{{ seed }}" data-step="{{ step }}" data-now="{{ server_ms }}">{% qrcode profile %}</div>
+<div class="qrlive"><span class="qrtimer" aria-hidden="true"><i id="qrbar"></i></span><span>The code changes every 30 seconds</span></div>
 <div class="code">{{ profile.code }}</div></div>
+<p class="mute" style="max-width:460px;font-size:14px">A screenshot or a photo of this code will not work: show the screen itself.</p>
 {% if in_today %}<p><span class="pill on">In the gym today</span> <span class="mute">Today is already counted. Come and go freely.</span></p>{% endif %}
 
 <div style="width:100%;max-width:640px" class="stack">
@@ -26,4 +28,5 @@
 <div class="stack gap8" style="text-align:left"><span class="tag">Last gym visits</span>
 <div class="list">{% for v in visits %}<div class="between"><span>{{ v.day|date:"l, d.m.Y" }}</span><span class="mono mute">{{ v.checked_at|date:"H:i" }}</span></div>
 {% empty %}<p class="mute">No visits yet. Your first scan at the front desk appears here.</p>{% endfor %}</div></div>
-</div></div>{% endblock %}
+</div></div><script src="{% static 'booking/vendor/qrcode.min.js' %}?v={{ asset_v }}"></script>
+<script src="{% static 'booking/pass.js' %}?v={{ asset_v }}"></script>{% endblock %}

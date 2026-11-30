@@ -33,7 +33,11 @@
 <div class="chips" id="wishchips"><button type="button" class="fchip">The machine is busy</button><button type="button" class="fchip">Only 40 minutes</button><button type="button" class="fchip">Easier today</button><button type="button" class="fchip">Harder today</button><button type="button" class="fchip">No jumping</button></div>
 <label>Your wish · optional<textarea name="wish" maxlength="200" rows="3" placeholder="The bench press is busy, my knee hurts a bit..."></textarea></label>
 <p class="mute" style="font-size:14px">The coach chooses only from our exercise list. It is not medical advice: with pain, ask a trainer.</p>
-<button class="btn wide" id="aigo"><span class="spark" aria-hidden="true">✦</span>Rebuild the workout</button><button type="button" class="btn ghost wide" id="aicancel">Cancel</button></form></dialog>{% endif %}
+<button class="btn wide" id="aigo"><span class="spark" aria-hidden="true">✦</span>Rebuild the workout</button><button type="button" class="btn ghost wide" id="aicancel">Cancel</button></form>
+<div class="aithink" id="aithink" hidden aria-live="polite"><div class="orb" aria-hidden="true"><i></i><i></i><i></i></div>
+<h2 class="h2 shimmer">{% if ai_on %}QUAT Coach is building your workout{% else %}Choosing another variant{% endif %}</h2>
+<ol class="thinksteps"><li>Reading your wish</li><li>Leaving out busy equipment</li><li>Choosing exercises for your goal</li><li>Checking every exercise</li></ol>
+<p class="mute" style="font-size:14px">{% if ai_on %}Usually 5-15 seconds{% else %}One moment{% endif %}</p></div></dialog>{% endif %}
 {% if workout.status == "started" %}<dialog class="sheet glass" id="rate"><form method="post" action="{% url 'workout_action' workout.id 'finish' %}" class="form">{% csrf_token %}
 <span class="tag">Workout finished</span><h2 class="h2">How was it?</h2>
 <div class="stars" role="radiogroup" aria-label="Rating">{% for n in "12345" %}<label><input type="radio" name="rating" value="{{ n }}" required><span aria-hidden="true">★</span><b class="sr">{{ n }}</b></label>{% endfor %}</div>
@@ -54,7 +58,12 @@ document.getElementById('aicancel').addEventListener('click',function(){d.close(
 document.querySelectorAll('#wishchips .fchip').forEach(function(b){b.addEventListener('click',function(){
 b.classList.toggle('on');var parts=t.value.split(/;\s*/).filter(Boolean),txt=b.textContent;
 t.value=(b.classList.contains('on')?parts.concat([txt]):parts.filter(function(x){return x!==txt;})).join('; ');});});
-f.addEventListener('submit',function(){var g=document.getElementById('aigo');g.disabled=true;g.classList.add('busy');});})();
+/* week 14: while the AI works (up to 30 s) the sheet shows the coach "thinking" instead of a frozen button */
+f.addEventListener('submit',function(){var g=document.getElementById('aigo'),th=document.getElementById('aithink'),
+steps=th.querySelectorAll('li'),n=0;g.disabled=true;f.hidden=true;th.hidden=false;d.classList.add('thinking');
+d.addEventListener('cancel',function(e){e.preventDefault();});
+function next(){if(n>0)steps[n-1].className='done';if(n<steps.length){steps[n].className='on';n++;setTimeout(next,n<steps.length?1700:0);}}
+setTimeout(function(){steps[0].className='on';n=1;setTimeout(next,1500);},60);});})();
 </script>{% endif %}
 {% if workout.status == "started" %}<script>
 (function(){var box=document.getElementById('today'),list=box.querySelectorAll('.exlist li'),bar=document.getElementById('wbar');

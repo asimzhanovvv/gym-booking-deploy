@@ -311,6 +311,9 @@ def pass_view(request):
     """Pass tab: full screen barcode for the front desk scanner."""
     profile, _ = MemberProfile.objects.get_or_create(user=request.user)
     ctx = membership_context(request.user)
+    from .passcode import STEP, pass_seed
+    import time as _time
+    ctx.update({"seed": pass_seed(profile).hex(), "step": STEP, "server_ms": int(_time.time() * 1000)})
     ctx.update({"profile": profile, "game": gamification.summary(request.user),
                 "in_today": GymVisit.objects.filter(user=request.user, day=timezone.localdate()).exists(),
                 "visits": request.user.visits.all()[:5]})
