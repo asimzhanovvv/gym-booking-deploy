@@ -1,0 +1,15 @@
+# secrets and server data: NEVER in git
+.env
+*.env
+!.env.example
+db.sqlite3
+*.sqlite3
+*.sqlite3.bak
+# generated
+staticfiles/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.idea/
+.vscode/

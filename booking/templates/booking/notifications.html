@@ -1,0 +1,5 @@
+{% extends "booking/base.html" %}{% block title %}Notifications · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<h1 class="display">Notifications</h1>
+<section>{% for n in items %}<a class="between" style="padding:16px 0;border-top:1px solid var(--line);text-decoration:none" href="{{ n.link|default:'#' }}">
+<span>{% if not n.read_at %}<span class="pill on">new</span> {% endif %}{{ n.text }}</span><span class="mono mute">{{ n.created_at|date:"d.m H:i" }}</span></a>
+{% empty %}<p class="mute" style="padding:16px 0;border-top:1px solid var(--line)">No notifications yet</p>{% endfor %}</section></div>{% endblock %}

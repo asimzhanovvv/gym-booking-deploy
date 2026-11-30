@@ -1,0 +1,48 @@
+{% extends "booking/base.html" %}{% block title %}Home · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<div class="apphead">
+<div><h1>{% if membership %}{{ membership.plan.name }}{% elif pending %}Waiting for cash payment{% else %}No membership{% endif %}</h1>
+<span class="mute">{% if membership %}until {{ membership.end_date|date:"d.m.Y" }}{% if left is not None %} · {{ left }} visits left{% endif %}{% else %}QUAT gym · Almaty{% endif %}</span></div>
+<div class="center"><a class="chip" href="{% url 'flames' %}"><svg aria-hidden="true" style="color:#FF6A3D"><use href="#i-flame"/></svg>{{ game.flames }}</a></div></div>
+
+{% if not membership %}<section class="promo">
+<span class="tag">{% if pending %}Waiting for cash payment{% else %}Start today{% endif %}</span>
+<h2>{% if pending %}{{ pending.plan.name }} · show your QR code at the front desk{% else %}One membership: gym + group classes from <span class="red">{{ plans.0.price|floatformat:0 }} ₸</span>{% endif %}</h2>
+<ul><li><svg width="20" height="20" aria-hidden="true"><use href="#i-cal"/></svg>Group classes included</li>
+<li><svg width="20" height="20" aria-hidden="true"><use href="#i-code"/></svg>Entry by QR code from the app</li>
+<li><svg width="20" height="20" aria-hidden="true"><use href="#i-chart"/></svg>All your progress in the app</li></ul>
+<a class="btn wide" href="{% if pending %}{% url 'pass' %}{% else %}{% url 'plans' %}{% endif %}">{% if pending %}Show QR code{% else %}Choose a plan{% endif %}</a></section>{% endif %}
+
+<section class="burn">
+<svg class="big" viewBox="0 0 24 24" aria-hidden="true" style="color:rgba(255,190,120,.35)"><use href="#i-flame"/></svg>
+<div class="stack gap8"><span class="tag" style="color:#FFD9C2">Season · {{ game.season_start|date:"d.m" }} to {{ game.season_end|date:"d.m" }}</span>
+<h2 style="max-width:5.5em">QUAT Burn</h2>
+<p>Collect flames for every gym day, keep the weekly streak and fight for a free month.</p></div>
+<div class="center"><a class="btn light" href="{% url 'flames' %}">Details</a>
+<span class="mono" style="color:#fff">{{ game.season_flames }} this month{% if game.place %} · #{{ game.place }}{% endif %}</span></div></section>
+
+<nav class="quick" aria-label="Quick actions">
+<a href="{% url 'schedule' %}"><i><svg aria-hidden="true"><use href="#i-cal"/></svg></i>Schedule</a>
+<a href="{% url 'trainers' %}"><i><svg aria-hidden="true"><use href="#i-whistle"/></svg></i>Trainers</a>
+<a href="{% url 'workouts' %}"><i><svg aria-hidden="true"><use href="#i-dumbbell"/></svg></i>Workouts</a>
+<a href="{% url 'plans' %}"><i><svg aria-hidden="true"><use href="#i-card"/></svg></i>Plans</a></nav>
+
+{% if next_booking or in_today %}<section class="card">
+{% if in_today %}<span class="pill on" style="align-self:flex-start">In the gym today</span>{% endif %}
+{% if next_booking %}<span class="tag">Next group class</span>
+<div class="between"><h3 style="font-size:32px">{{ next_booking.session.class_name }}</h3><span class="mono">{{ next_booking.session.start_time|date:"D d.m · H:i" }}</span></div>
+<span class="mute">{{ next_booking.session.trainer }} · {{ next_booking.session.room }}</span>{% endif %}</section>{% endif %}
+
+<section class="stack"><h2 class="h2">Workouts for your goal</h2>
+<div class="rail">{% for key, name, muscles in workout_days %}<a class="wcard" href="{% url 'workouts' %}#{{ key }}">
+<svg class="ico" aria-hidden="true"><use href="#i-dumbbell"/></svg><h3>{{ name }}</h3><span>{{ muscles }}</span><span class="tag">Maybe today?</span></a>{% endfor %}</div></section>
+
+<div class="card install" id="install" hidden><span class="tag">App</span><strong>Install QUAT on the home screen</strong>
+<span class="mute">iPhone: Share → Add to Home Screen. Android: the button installs it.</span>
+<button class="btn ghost sm" style="align-self:flex-start" id="installbtn">Install</button></div>
+</div>
+<script>
+(function(){var a=document.getElementById('install'),ev=null;
+if(!window.matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){a.hidden=false;}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;});
+document.getElementById('installbtn').addEventListener('click',function(){if(ev){ev.prompt();}});})();
+</script>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "booking/base.html" %}{% block title %}Checkout · QUAT gym{% endblock %}{% block content %}<div class="split">
+<section class="grow stack"><span class="tag">Step 2 of 2 · your order</span>
+<h1 class="display mid">{{ plan.name }}</h1>
+<div class="num red" style="font-size:64px">{{ plan.price|floatformat:0 }} ₸</div>
+<p class="mute" style="font-size:18px">{{ plan.duration_days }} days · {% if plan.visits_limit %}{{ plan.visits_limit }} gym visits, one per day{% else %}unlimited gym visits{% endif %} · group classes included</p>
+<a href="{% url 'plans' %}">Change plan</a></section>
+<form method="post" class="side form" id="pay">{% csrf_token %}
+<fieldset><legend>How do you pay?</legend>
+<label class="pick"><input type="radio" name="method" value="kaspi" checked><span>Kaspi.kz<small class="mute">QR or invoice</small></span></label>
+<label class="pick"><input type="radio" name="method" value="card"><span>Bank card<small class="mute">Visa, Mastercard</small></span></label>
+<label class="pick"><input type="radio" name="method" value="cash"><span>Cash at the front desk<small class="mute">by your QR code</small></span></label></fieldset>
+
+<div data-m="kaspi" class="card"><span class="tag">Kaspi.kz · demo</span>
+<p>Open the Kaspi.kz app, scan the QR at the front desk or pay the invoice sent to your phone, then confirm here.</p>
+<button class="btn wide">I paid {{ plan.price|floatformat:0 }} ₸</button></div>
+<div data-m="card" class="card" hidden><span class="tag">Bank card · demo</span>
+<label>Card number<input inputmode="numeric" autocomplete="off" placeholder="4400 0000 0000 0000"></label>
+<div class="row"><label>Expiry<input inputmode="numeric" autocomplete="off" placeholder="12/28"></label><label>CVC<input inputmode="numeric" autocomplete="off" placeholder="000"></label></div>
+<button class="btn wide">Pay {{ plan.price|floatformat:0 }} ₸</button></div>
+<div data-m="cash" class="card" hidden><span class="tag">Cash</span>
+<p>We reserve the plan. At the front desk show the QR code from "My pass": the administrator scans it, takes the cash and activates the membership.</p>
+<button class="btn wide">Reserve and show QR code</button></div>
+<p class="mute" style="font-size:14px">Test payment. No real money is charged and card data is not saved.</p>
+</form></div>
+<script>
+(function(){var f=document.getElementById('pay');function sync(){var m=f.querySelector('input[name=method]:checked').value;
+f.querySelectorAll('[data-m]').forEach(function(b){b.hidden=b.getAttribute('data-m')!==m});}
+f.addEventListener('change',sync);sync();})();
+</script>{% endblock %}

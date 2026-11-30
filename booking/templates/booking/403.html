@@ -1,0 +1,4 @@
+{% extends "booking/base.html" %}{% block title %}403 · QUAT gym{% endblock %}{% block content %}<div class="stack">
+<span class="tag">Error 403</span><h1 class="display">No access</h1>
+<p class="mute" style="font-size:18px">This page is not available for the role "{{ role }}".</p>
+<a class="btn" style="align-self:flex-start" href="{% url 'schedule' %}">Back to classes</a></div>{% endblock %}

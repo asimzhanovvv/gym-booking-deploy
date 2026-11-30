@@ -1,0 +1,67 @@
+{% load static %}<!DOCTYPE html><html lang="{{ lang }}" data-theme="{{ theme }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="{% if theme == 'light' %}#F4F2EE{% else %}#0B0B0C{% endif %}">
+<script>/* Radmir (week 14): "System" theme is chosen before the page is painted, so there is no flash */
+(function(){var h=document.documentElement;h.dataset.mode=h.dataset.theme;if(h.dataset.theme==='auto'){h.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}})();</script>
+<title>{% block title %}QUAT gym{% endblock %}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="{% static 'booking/icons/mark.svg' %}" type="image/svg+xml">
+<link rel="icon" href="{% static 'booking/icons/icon-192.png' %}" sizes="192x192">
+<link rel="apple-touch-icon" href="{% static 'booking/icons/apple-touch-icon.png' %}">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="QUAT">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'booking/app.css' %}"></head>
+<body class="{% block bodyclass %}{% endblock %}">{% with n=request.resolver_match.url_name %}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-mark" viewBox="0 0 64 64"><g transform="skewX(-14) translate(9 0)" fill="currentColor"><rect x="8" y="34" width="9" height="22"/><rect x="21" y="24" width="9" height="32"/><rect x="34" y="14" width="9" height="42"/><rect x="47" y="6" width="9" height="50" fill="#D7192A"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></g></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></g><g fill="currentColor"><circle cx="8" cy="14" r="1.2"/><circle cx="12" cy="14" r="1.2"/><circle cx="16" cy="14" r="1.2"/><circle cx="8" cy="17.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/></g></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6v12M7.5 6v12M10.5 6v12M14 6v12M17 6v12M20 6v12"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="6" height="6" rx="1.4"/><rect x="14.5" y="3.5" width="6" height="6" rx="1.4"/><rect x="3.5" y="14.5" width="6" height="6" rx="1.4"/></g><g fill="currentColor"><rect x="14" y="14" width="3" height="3" rx=".6"/><rect x="18" y="18" width="3" height="3" rx=".6"/><rect x="18" y="14" width="3" height="2" rx=".6"/><rect x="14" y="18.5" width="2.5" height="2.5" rx=".6"/></g></symbol>
+<symbol id="i-gate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21V5a2 2 0 0 1 2-2h3v18M20 21V5a2 2 0 0 0-2-2h-3v18M9 12h6"/></g></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></g></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3 1.5-4.5 2.5-5.5.2 2 1 3 2 3.5C10 8 11 5 12 2zm0 18a2.6 2.6 0 0 0 2.6-2.6c0-2-1.6-2.6-2.1-4.4-1 1.1-3.1 2.4-3.1 4.4A2.6 2.6 0 0 0 12 20z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5.5V21h16v-1.5c0-3.3-3.6-5.5-8-5.5z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a6 6 0 0 0-6 6v3.6L4.3 15A1 1 0 0 0 5.2 16.5h13.6a1 1 0 0 0 .9-1.5L18 11.6V8a6 6 0 0 0-6-6zm-2.5 16a2.5 2.5 0 0 0 5 0z"/></symbol>
+<symbol id="i-dumbbell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M2.5 12h2M19.5 12h2M5 7.5v9M19 7.5v9M8 9v6M16 9v6M8 12h8"/></symbol>
+<symbol id="i-whistle" viewBox="0 0 24 24"><path fill="currentColor" d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm-7 16c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5v1H5z"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4"/></g></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-8-8"/><path d="M16 12a4 4 0 1 1-4-4"/><path d="M12 12l7-7M16 5h3v3"/></g></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3h12v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 7.4 12H7a4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 1.7zm12 0v2.7A2 2 0 0 0 19 8V7z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" d="M4 20v-7h4v7zm6 0V4h4v16zm6 0v-10h4v10z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 3.4a8.6 8.6 0 0 1 0 17.2z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></symbol>
+</svg>
+<header class="top"><div class="wrap">
+<a class="brand" href="{% if role == 'member' %}{% url 'home' %}{% else %}{% url 'schedule' %}{% endif %}" aria-label="QUAT gym"><svg class="logo" aria-hidden="true"><use href="#i-mark"/></svg>QUAT</a>
+<nav class="deskbar" aria-label="Sections">{% for t in tabs %}<a href="{{ t.url }}" class="{% if t.on %}on{% endif %}" {% if t.on %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg><span>{{ t.label }}</span></a>{% endfor %}</nav>
+<div class="who">
+<details class="menu" id="langmenu"><summary class="iconbtn wide" aria-label="Language and theme"><svg width="20" height="20" aria-hidden="true"><use href="#i-globe"/></svg><span class="mono">{{ lang_label }}</span><svg class="chev" width="14" height="14" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+<div class="pop glass" role="menu">{% for code, short, name in languages %}<a role="menuitem" href="{% url 'set_lang' code %}" class="{% if lang == code %}on{% endif %}" lang="{{ code }}"><span class="mono">{{ short }}</span><span class="nt">{{ name }}</span>{% if lang == code %}<i aria-hidden="true">✓</i>{% endif %}</a>{% endfor %}
+<span class="tag poptitle sep">Theme</span><div class="themeseg">{% for code, name, icon in themes %}<a role="menuitem" href="{% url 'set_theme' code %}" data-theme-set="{{ code }}" class="{% if theme == code %}on{% endif %}"><svg width="18" height="18" aria-hidden="true"><use href="#i-{{ icon }}"/></svg><span>{{ name }}</span></a>{% endfor %}</div></div></details>
+{% if user.is_authenticated %}<a class="bell iconbtn" href="{% url 'notifications' %}" aria-label="Notifications"><svg width="22" height="22" aria-hidden="true"><use href="#i-bell"/></svg>{% if unread %}<b>{{ unread }}</b>{% endif %}</a>
+<details class="menu" id="usermenu"><summary class="avatar-sm" aria-label="Account">{{ initials }}</summary>
+<div class="pop glass" role="menu"><div class="me"><strong>{{ user.get_full_name|default:user.username }}</strong><span class="tag">{{ role }}</span></div>
+{% if role != "admin" %}<a role="menuitem" href="{% url 'profile' %}">Profile</a>{% endif %}
+{% if role == "admin" %}<a role="menuitem" href="/admin/">Admin panel</a>{% endif %}
+<a role="menuitem" href="{% url 'password_change' %}">Change password</a>
+<a role="menuitem" href="{% url 'logout' %}" class="danger">Log out</a></div></details>
+{% else %}<a class="btn sm" href="{% url 'register' %}">Join</a>{% endif %}
+</div></div></header>
+{% if messages %}<div class="msgs" role="status">{% for m in messages %}<div class="msg {{ m.tags }}"><div class="wrap">{{ m }}</div></div>{% endfor %}</div>{% endif %}
+{% block hero %}{% endblock %}
+<main><div class="wrap">{% block content %}{% endblock %}</div></main>
+<footer><div class="wrap"><span class="tag">QUAT gym · Gym Booking System · Team 10 · BIS · test data</span></div></footer>
+
+<nav class="tabbar glass" aria-label="Tabs" style="--n:{{ tabs|length }}"><span class="lens" aria-hidden="true"></span>
+{% for t in tabs %}<a href="{{ t.url }}" draggable="false" class="{% if t.on %}on{% endif %}{% if t.main %} main{% endif %}" {% if t.on %}aria-current="page"{% endif %}>{% if t.main %}<b><svg aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg></b>{% else %}<svg aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg>{% endif %}<span>{{ t.label }}</span></a>{% endfor %}
+</nav>
+{% endwith %}
+<script src="{% static 'booking/app.js' %}" defer></script>
+</body></html>

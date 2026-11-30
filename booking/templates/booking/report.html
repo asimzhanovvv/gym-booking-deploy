@@ -1,0 +1,41 @@
+{% extends "booking/base.html" %}{% block title %}Reports · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<div class="between"><h1 class="display mid">Reports</h1><div class="center"><a class="btn" href="{% url 'month_report' %}">Month report · {{ prev_month|date:"F Y" }}</a><a class="btn ghost" href="/admin/">Open admin panel (CRUD)</a></div></div>
+<div class="grid g4">
+<div class="kpi"><span class="tag">Active memberships</span><div class="num">{{ active_members }}</div><span class="mute">{{ dash.new_members }} new this month</span></div>
+<div class="kpi"><span class="tag">In the gym today</span><div class="num">{{ visits_today }}</div><span class="mute">{{ dash.visits_total }} in 14 days</span></div>
+<div class="kpi"><span class="tag">Revenue this month</span><div class="num" style="font-size:30px;white-space:nowrap">{{ dash.revenue_month|floatformat:0 }} ₸</div><span class="mute">refunds {{ dash.refunds_month|floatformat:0 }} ₸</span></div>
+<div class="kpi"><span class="tag">End in 7 days</span><div class="num">{{ dash.expiring }}</div><span class="mute">members to call</span></div>
+<div class="kpi"><span class="tag">Class bookings</span><div class="num">{{ bookings_active }}</div></div>
+<div class="kpi"><span class="tag">Waiting for cash</span><div class="num">{{ pending_cash }}</div></div></div>
+
+<div class="grid g2">
+<section class="card"><span class="tag">Gym visits per day · 14 days</span>
+<div class="bars">{% for v in dash.visits %}<div><i class="{% if not v.value %}zero{% endif %}" style="height:{{ v.pct }}%"></i><span>{{ v.day|date:"d" }}</span></div>{% endfor %}</div></section>
+<section class="card"><span class="tag">Busiest hours · scans of 30 days</span>
+<div class="bars">{% for h in dash.busy %}<div><i class="{% if not h.value %}zero{% endif %}" style="height:{{ h.pct }}%"></i><span>{{ h.hour }}</span></div>{% endfor %}</div></section></div>
+
+<section class="stack"><h2 class="h2">Classes · 30 days</h2><p class="mute">Fill rate = booked places / all places. Show rate = came / (came + no-show), marked by the pass scan.</p>
+<div class="scroll"><table><tr><th>Class</th><th>Sessions</th><th>Booked</th><th>Fill rate</th><th>Came</th><th>No-shows</th><th>Show rate</th></tr>
+{% for c in dash.classes %}<tr><td><strong>{{ c.class_name }}</strong></td><td>{{ c.sessions }}</td><td>{{ c.booked }}</td><td>{{ c.fill }}%</td><td>{{ c.attended }}</td><td>{{ c.noshow }}</td><td>{% if c.show is None %}-{% else %}{{ c.show }}%{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="mute">No classes yet</td></tr>{% endfor %}</table></div></section>
+
+<section class="stack"><h2 class="h2">Trainers · 30 days</h2><p class="mute">Stars = average rating of the members after the class. Waiting list = people who did not get a place.</p>
+<div class="scroll"><table><tr><th>Trainer</th><th>Classes</th><th>Fill rate</th><th>Show rate</th><th>Rating</th><th>Waiting list</th></tr>
+{% for t in trainers %}<tr><td><strong>{{ t.trainer.full_name }}</strong></td><td>{{ t.sessions }}</td><td>{{ t.fill }}%</td><td>{% if t.show is None %}-{% else %}{{ t.show }}%{% endif %}</td>
+<td>{% if t.rating %}<span class="red">★</span> {{ t.rating }} <span class="mute">({{ t.ratings }})</span>{% else %}-{% endif %}</td><td>{{ t.queue }}</td></tr>
+{% empty %}<tr><td colspan="6" class="mute">No classes yet</td></tr>{% endfor %}</table></div></section>
+
+<section class="stack"><h2 class="h2">No-show report</h2><p class="mute">All time. Attendance comes from the pass scan, trainers can change it on the Attendance page.</p>
+<div class="scroll"><table><tr><th>Class</th><th>Bookings</th><th>No-shows</th><th>No-show %</th><th>Cancelled</th></tr>
+{% for r in rows %}<tr><td><strong>{{ r.class_name }}</strong></td><td>{{ r.total }}</td><td>{{ r.no_shows }}</td><td>{{ r.pct }}%</td><td>{{ r.cancelled }}</td></tr>{% endfor %}</table></div></section>
+
+<section class="stack"><h2 class="h2">Season winners · flames</h2><p class="mute">Top 5 women and top 5 men of this month get a free month.</p>
+<div class="grid g2">
+<div class="card"><span class="tag">Women</span><div class="list">{% for r in winners.f %}<div class="between"><span>{{ r.place }}. {{ r.name }}</span><span class="mono">{{ r.flames }}</span></div>{% empty %}<p class="mute">Nobody yet</p>{% endfor %}</div></div>
+<div class="card"><span class="tag">Men</span><div class="list">{% for r in winners.m %}<div class="between"><span>{{ r.place }}. {{ r.name }}</span><span class="mono">{{ r.flames }}</span></div>{% empty %}<p class="mute">Nobody yet</p>{% endfor %}</div></div></div></section>
+
+<section class="stack"><h2 class="h2">Revenue by plan</h2>
+<div class="scroll"><table><tr><th>Plan</th><th>Method</th><th>Payments</th><th>Total</th></tr>
+{% for r in revenue %}<tr><td><strong>{{ r.membership__plan__name }}</strong></td><td>{{ r.method }}</td><td>{{ r.n }}</td><td class="mono">{{ r.total|floatformat:0 }} ₸</td></tr>
+{% empty %}<tr><td colspan="4" class="mute">No payments yet</td></tr>{% endfor %}</table></div></section>
+</div>{% endblock %}

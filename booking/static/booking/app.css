@@ -1,0 +1,444 @@
+/* QUAT gym · design by Radmir · week 13: app layout in the spirit of Invictus GO,
+   our own code: dark base, red accent, Oswald poster type, Liquid Glass bars */
+:root{--bg:#0B0B0C;--panel:#151517;--panel2:#1D1D20;--line:#2A2A2E;--edge:#4A4A50;--text:#F4F1EC;--mute:#A39E96;
+--red:#D7192A;--red-hi:#FF4655;--flame:linear-gradient(160deg,#FFB547 0%,#FF5A36 45%,#D7192A 100%);
+--glass:rgba(30,30,34,.74);--glass-line:rgba(255,255,255,.14);--glass-hi:rgba(255,255,255,.22);
+--soft:rgba(255,255,255,.07);--soft2:rgba(255,255,255,.12);--on-text:#0B0B0C;--topbg:rgba(11,11,12,.72);--popbg:rgba(24,24,28,.86);
+--tab:#D9D5CE;--tab-on:#fff;--lensbg:rgba(255,255,255,.13);--lenshi:rgba(255,255,255,.28);--shadow:rgba(0,0,0,.45);--thumb:#3A3A40;--picked:#2A0C10;--good:#1FA463;
+--r:24px;--r-sm:16px;--display:'Oswald','Arial Narrow',Impact,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+/* Radmir (week 14): light theme = the same design with other values of the variables above */
+html[data-theme=light]{color-scheme:light;--bg:#F4F2EE;--panel:#FFFFFF;--panel2:#ECE9E4;--line:#DEDAD3;--edge:#B9B3AA;--text:#141416;--mute:#68635C;
+--red:#D7192A;--red-hi:#C01322;--glass:rgba(255,255,255,.8);--glass-line:rgba(20,20,22,.10);--glass-hi:rgba(255,255,255,.95);
+--soft:rgba(20,20,22,.05);--soft2:rgba(20,20,22,.09);--on-text:#FFFFFF;--topbg:rgba(244,242,238,.78);--popbg:rgba(255,255,255,.9);
+--tab:#4A4640;--tab-on:#0B0B0C;--lensbg:rgba(20,20,22,.07);--lenshi:rgba(255,255,255,.9);--shadow:rgba(40,30,20,.16);--thumb:#C9C3BA;--picked:#FDE8EA;--good:#13834D}
+html{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 'Inter',system-ui,'Segoe UI',sans-serif;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.brand{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+a{color:var(--text)}a:hover{color:var(--text);opacity:.86}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 28px}
+main{flex:1 0 auto;padding:32px 0 140px}
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mute{color:var(--mute)}.red{color:var(--red-hi)}
+.display{font-size:clamp(46px,8vw,112px);line-height:.92;overflow-wrap:anywhere}
+.display.mid{font-size:clamp(40px,6vw,80px)}
+.h2{font-size:clamp(26px,3.4vw,38px);line-height:1.05}
+.num{font-family:var(--display);font-weight:700;line-height:1}
+.mono{font-family:var(--mono);font-weight:700}
+
+/* ---------- Liquid Glass: translucent, blurred, light edge on top ---------- */
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);   /* week 14: a bit matte */
+border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),0 12px 40px var(--shadow)}
+
+/* header: logo, language, notifications, account. Navigation is ONLY the tab bar below. */
+.top{position:sticky;top:0;z-index:20;background:var(--topbg);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);view-transition-name:topbar}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-size:26px;letter-spacing:.06em;text-decoration:none;min-height:44px}
+.logo{width:34px;height:34px;color:var(--text)}
+.who{display:flex;align-items:center;gap:8px}
+.iconbtn,.bell{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 10px;border-radius:14px;background:var(--soft);border:1px solid var(--line);color:var(--text);text-decoration:none;cursor:pointer}
+.bell b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px var(--mono);text-align:center}
+.avatar-sm{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--panel2);border:1px solid var(--edge);font:700 15px var(--display);letter-spacing:.04em;cursor:pointer}
+
+/* dropdown menu (language, account): glass card that slides out */
+.menu{position:relative}
+.menu>summary{list-style:none}.menu>summary::-webkit-details-marker{display:none}
+.menu .chev{transition:transform .2s ease}.menu[open] .chev{transform:rotate(180deg)}
+.pop{position:absolute;right:0;top:calc(100% + 10px);min-width:220px;padding:6px;border-radius:20px;display:flex;flex-direction:column;gap:2px;z-index:40;
+background:var(--popbg)!important;-webkit-backdrop-filter:blur(30px) saturate(180%)!important;backdrop-filter:blur(30px) saturate(180%)!important;
+transform-origin:top right;animation:pop .18s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(-6px)}to{opacity:1;transform:none}}
+.pop a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:14px;text-decoration:none;font:600 15px 'Inter',sans-serif;color:var(--text)}
+.pop a:hover,.pop a:focus-visible{background:var(--soft2);opacity:1}
+.pop a.on{background:var(--soft2)}.pop a svg{flex:0 0 auto;color:var(--mute)}.pop a.on svg{color:var(--red-hi)}
+.pop a:not(.on) i{visibility:hidden}.pop .poptitle{padding:8px 14px 4px}
+/* week 14: theme inside the language menu: three small segments */
+.pop .poptitle.sep{margin-top:4px;padding-top:12px;border-top:1px solid var(--glass-line)}
+.themeseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px 4px 6px}
+.themeseg a{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:6px 4px;font-size:12px;text-align:center}
+.themeseg a svg{color:var(--mute)}.themeseg a.on{background:var(--text);color:var(--on-text)}.themeseg a.on svg{color:var(--on-text)}.pop a .mono{width:34px;color:var(--mute);font-size:13px}.pop a .nt{flex:1}
+.pop a i{font-style:normal;color:var(--red-hi)}.pop a.danger{color:var(--red-hi)}
+.pop .me{display:flex;flex-direction:column;gap:2px;padding:10px 14px 12px;border-bottom:1px solid var(--glass-line);margin-bottom:4px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:var(--red);color:#fff;font:700 16px 'Inter',sans-serif;letter-spacing:.01em;text-decoration:none;cursor:pointer}
+.btn:hover{background:#B81222;color:#fff}
+.btn.ghost{background:var(--soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--edge)}.btn.ghost:hover{background:var(--soft2);color:var(--text)}
+.btn.line{background:transparent;color:var(--red-hi);box-shadow:inset 0 0 0 2px var(--red)}.btn.line:hover{background:var(--red);color:#fff}
+.btn.light{background:#F4F1EC;color:#0B0B0C}.btn.light:hover{background:#fff;color:#0B0B0C}
+html[data-theme=light] .btn.light{box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14px}.btn.wide{width:100%}
+.btn[disabled]{background:var(--soft);color:var(--mute);cursor:default;box-shadow:none}
+form.inline{display:inline}
+
+/* forms */
+label{display:flex;flex-direction:column;gap:6px;font:600 13px 'Inter',sans-serif;color:var(--mute)}
+input,select{font:500 17px/1.2 'Inter',system-ui,sans-serif;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%;min-height:52px}
+input::placeholder{color:#7D7972}
+input:focus,select:focus{border-color:var(--text);outline:none}
+.form{display:flex;flex-direction:column;gap:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+legend{padding:0;margin-bottom:10px;font:600 13px 'Inter',sans-serif;color:var(--mute)}
+.pick{position:relative;display:block}
+.pick input{position:absolute;opacity:0;width:100%;height:100%;inset:0;min-height:0;cursor:pointer}
+.pick>span{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border:2px solid var(--line);border-radius:var(--r-sm);background:var(--panel);font:600 16px 'Inter',sans-serif;color:var(--text)}
+.pick input:checked+span{border-color:var(--red);background:var(--picked)}
+.pick input:focus-visible+span{outline:3px solid var(--text);outline-offset:3px}
+.pick b{font-family:var(--display);font-size:20px;white-space:nowrap}
+
+/* Radmir (week 14): our dropdown instead of the system <select> (app.js builds it, the real select stays for the form) */
+.dd{position:relative}
+.dd select{position:absolute;inset:0;opacity:0;pointer-events:none;min-height:0}
+.ddbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 14px;border-radius:14px;
+background:var(--panel2);border:1px solid var(--line);color:var(--text);font:500 17px/1.2 'Inter',system-ui,sans-serif;text-align:left;cursor:pointer}
+.ddbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ddbtn.empty span{color:var(--mute)}.ddbtn .chev{flex:0 0 auto;color:var(--mute);transition:transform .2s}
+.dd.open .ddbtn{border-color:var(--text)}.dd.open .chev{transform:rotate(180deg)}
+.ddlist{left:0;right:0;top:calc(100% + 8px);min-width:0;max-height:300px;overflow-y:auto;transform-origin:top center;z-index:45}
+.ddlist a{min-height:44px}.ddlist a:focus-visible{outline:none;background:var(--soft2)}
+
+/* messages */
+.msgs{position:sticky;top:68px;z-index:15}
+.msg{padding:14px 0;font-weight:600}.msg.success,.msg.info{background:var(--text);color:var(--on-text)}.msg.error{background:var(--red);color:#fff}
+
+/* blocks */
+.grid{display:grid;gap:18px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px;display:flex;flex-direction:column;gap:14px}
+.card.hot{background:var(--red);border-color:var(--red);color:#fff}.card.hot .tag,.card.hot .mute{color:#FFE3E5}
+.card.dash{background:transparent;border:2px dashed var(--edge)}
+.card.light{background:var(--text);color:var(--on-text);border-color:var(--text)}.card.light .mute,.card.light .tag{color:var(--edge)}
+.stack{display:flex;flex-direction:column;gap:16px}.gap40{gap:36px}.gap8{gap:8px}
+.split{display:flex;flex-wrap:wrap;gap:28px 48px;align-items:flex-start}.split>.grow{flex:999 1 420px;min-width:0}.split>.side{flex:1 1 320px;max-width:480px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.center{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:20px;display:flex;flex-direction:column;gap:10px}
+.kpi .num{font-size:46px}
+.soon{border:1px dashed var(--edge);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:8px}
+.pill{display:inline-block;padding:4px 12px;border:1px solid var(--edge);border-radius:999px;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.pill.on{background:var(--red);border-color:var(--red);color:#fff}.pill.wait{border-color:var(--text)}
+.list>*{padding:14px 0;border-top:1px solid var(--line)}
+
+/* segmented control (Invictus "Мой профиль / Мой абонемент") */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:999px;background:var(--soft);border:1px solid var(--line);max-width:560px}
+.seg a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;font:600 15px 'Inter',sans-serif;color:var(--mute);text-decoration:none}
+.seg a.on{background:var(--text);color:var(--on-text);box-shadow:0 4px 14px var(--shadow)}
+
+/* hero (guest home, login) with photo slot: static/booking/img/hero-m.jpg, hero-f.jpg
+   photo blocks stay dark in the light theme too (poster style), so their own text colors are fixed */
+.hero,.band,.burn,.wcard{--text:#F4F1EC;--mute:#A39E96;--soft:rgba(255,255,255,.07);--edge:#4A4A50;color:#F4F1EC}
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);
+background:linear-gradient(90deg,#0B0B0C 30%,rgba(11,11,12,.55) 62%,rgba(11,11,12,.15)),var(--photo) right center/cover no-repeat,
+radial-gradient(900px 520px at 88% 30%,#7A0F19,transparent 70%),#0B0B0C}
+.hero.m{--photo:url('img/hero-m.jpg')}.hero.f{--photo:url('img/hero-f.jpg')}
+.hero .wrap{position:relative;padding-top:68px;padding-bottom:68px;display:flex;flex-direction:column;gap:26px;align-items:flex-start}
+.hero h1 span{display:block}.hero h1 .o{color:transparent;-webkit-text-stroke:2px var(--text)}
+.hero p{max-width:460px;font-size:19px;color:#DDD8CF}
+.hero .ghostword{position:absolute;right:-20px;bottom:-40px;font:700 260px/1 var(--display);color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.08);text-transform:uppercase;pointer-events:none;white-space:nowrap}
+.band{background:linear-gradient(90deg,#0B0B0C 20%,rgba(11,11,12,.5)),var(--photo) right 25%/cover no-repeat,radial-gradient(700px 300px at 90% 0,#7A0F19,transparent 70%);border-bottom:1px solid var(--line);padding:40px 0}
+.band.m{--photo:url('img/hero-m.jpg')}.band.f{--photo:url('img/hero-f.jpg')}
+
+/* Nizhat (week 14): live class ring, ratings, month report, trainer page */
+.livecard{display:flex;align-items:center;gap:26px;flex-wrap:wrap;padding:24px;border-radius:var(--r);border:1px solid var(--red);
+background:radial-gradient(420px 260px at 0 50%,color-mix(in srgb,var(--red) 24%,transparent),transparent 70%),var(--panel)}
+.livecard.over{border-color:var(--good)}
+.ringwrap{position:relative;width:190px;height:190px;flex:0 0 auto;margin:0 auto}
+.bigring{width:190px;height:190px;transform:rotate(-90deg)}
+.bigring circle{fill:none;stroke-width:9;stroke-linecap:round}.bigring .track{stroke:var(--line)}
+.bigring .prog{stroke:var(--red);transition:stroke-dashoffset 1s linear}.livecard.over .prog{stroke:var(--good)}
+.ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.ringtxt .num{font-size:44px;font-variant-numeric:tabular-nums}
+.livetext{flex:1 1 260px}
+.quote{font:600 clamp(20px,3vw,26px)/1.3 'Inter',sans-serif;min-height:2.6em}
+.quote.in{animation:qin .6s ease}@keyframes qin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.verdict{gap:12px}.verdict.add{border-color:var(--good)}.verdict.top{border-color:#FFB547}.verdict.weak{border-color:var(--red)}
+.coachtip{border-left:4px solid var(--edge)}.coachtip.top{border-left-color:#FFB547}.coachtip.change,.coachtip.remove{border-left-color:var(--red)}
+.coachtext{font:600 clamp(19px,2.6vw,24px)/1.35 'Inter',sans-serif}
+.coachtip .quote{font-size:16px;font-weight:500;min-height:0}
+.review{margin:0;gap:8px}.review p{font-size:17px}
+
+/* Askhat (week 14): Training tab = group + personal, exercise library */
+.trainnav{gap:12px}
+.subnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.subnav::-webkit-scrollbar{display:none}
+.subnav a{flex:0 0 auto;padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--mute);font:600 14px 'Inter',sans-serif;border:1px solid transparent}
+.subnav a.on{color:var(--text);border-color:var(--edge);background:var(--soft)}
+.together{border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);
+background:radial-gradient(420px 220px at 100% 0,color-mix(in srgb,var(--red) 22%,transparent),transparent 70%),var(--panel)}
+.wday .h2{font-size:clamp(28px,4vw,40px)}
+.exlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:ex}
+.exlist li{display:flex;align-items:center;gap:14px;padding:10px;border-radius:16px;background:var(--panel2);counter-increment:ex;transition:opacity .2s,background .2s}
+.exlist img{flex:0 0 auto;width:72px;height:48px;object-fit:cover;border-radius:10px;background:#fff}
+.exlist.run li{cursor:pointer}
+.exlist li.done{opacity:.55}.exlist li.done strong{text-decoration:line-through}
+.tick{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--edge);background:none;color:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.exlist li.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+.sheet{border:0;border-radius:28px;padding:26px;width:min(460px,calc(100% - 24px));color:var(--text);background:var(--popbg)!important}
+.sheet::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.stars{display:flex;gap:6px;flex-direction:row-reverse;justify-content:flex-end}
+.stars label{cursor:pointer;font-size:44px;line-height:1;color:var(--line)}
+.stars input{position:absolute;opacity:0;width:1px;height:1px}
+.stars label:hover,.stars label:hover~label,.stars input:checked+span,.stars label:has(input:checked)~label{color:#FFB547}
+.stars input:focus-visible+span{outline:3px solid var(--text);border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.daypick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.daypick a{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;border:2px solid var(--line);background:var(--panel2);text-decoration:none;font:700 24px var(--display)}
+.daypick a.on{border-color:var(--red);background:var(--picked)}
+.pick small.pill{margin-left:auto;font-size:11px}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.excard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.exphoto{position:relative;aspect-ratio:3/2;background:#fff}
+.exphoto img{width:100%;height:100%;object-fit:cover;display:block}
+.favform{position:absolute;top:10px;right:10px}
+.heart{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .15s}
+.heart.on{background:var(--red)}.heart:active{transform:scale(.88)}
+.fchip{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:600 14px 'Inter',sans-serif;cursor:pointer}
+.fchip.on{background:var(--text);color:var(--on-text);border-color:var(--text)}
+.heartchip.on{background:var(--red);border-color:var(--red);color:#fff}
+.mchip{padding:4px 10px;border-radius:999px;background:var(--panel2);font:600 12px 'Inter',sans-serif;color:var(--mute)}
+.mchip.lv{border:1px solid var(--line);background:none}
+.exfilter .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+
+/* Radmir (week 14): AI redo of the workout */
+.wbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.wbtns{grid-template-columns:1fr}}
+.aibtn small{opacity:.7;font-size:12px}
+.spark{color:var(--red-hi);font-size:18px}.btn:not(.ghost) .spark{color:#fff}
+textarea{font:500 17px/1.4 'Inter',system-ui,sans-serif;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%;resize:vertical}
+textarea:focus{border-color:var(--text);outline:none}
+.btn.busy{pointer-events:none;background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);background-size:200% 100%;animation:busy 1s linear infinite}
+@keyframes busy{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* Radmir (week 14): trainer's live list of a class */
+.roster{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.roster.live{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.roster header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:22px 24px;border-bottom:1px solid var(--line)}
+.roster .count{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.roster .count .num{font-size:44px}
+.people{display:flex;flex-direction:column}
+.person{display:flex;align-items:center;gap:14px;padding:14px 24px;border-top:1px solid var(--line)}.person:first-child{border-top:0}
+.person .dot{flex:0 0 12px;height:12px;border-radius:50%;background:var(--edge)}
+.person.in .dot{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 25%,transparent)}
+.person.out .dot{background:var(--red)}
+.who-p{flex:1;display:flex;flex-direction:column;min-width:0}
+.menu.fix .pop{min-width:230px}
+.popbtn{display:flex;align-items:center;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:14px;background:none;color:var(--text);font:600 15px 'Inter',sans-serif;cursor:pointer;text-align:left}
+.popbtn:hover{background:var(--soft2)}
+
+/* Bakhyt (week 14): QR pass, camera scanner, turnstile screen */
+.qrbox{background:#fff;border-radius:18px;padding:6px;display:flex;justify-content:center}
+.qrbox .qr{display:block;width:min(100%,300px);height:auto;image-rendering:pixelated}
+.scanner,.gatecam{position:relative;overflow:hidden;border-radius:var(--r);background:#000;aspect-ratio:4/3}
+.scanner video,.gatecam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanner .close{position:absolute;left:auto;right:10px;top:10px;background:rgba(0,0,0,.5);color:#fff;border:0}
+.aim{position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;pointer-events:none;
+box-shadow:0 0 0 2000px rgba(0,0,0,.35);outline:3px solid rgba(255,255,255,.9);outline-offset:-3px}
+.gate{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;max-width:720px;margin:0 auto}
+.gatehead{display:flex;justify-content:space-between;align-items:center;width:100%}
+.brandline{display:flex;align-items:center;gap:10px;font:700 26px var(--display);letter-spacing:.06em}
+.gatecam{width:100%;max-width:560px}
+.gatecam #start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.gate[data-state=idle] .aim{display:none}
+.gatemsg h1{font:700 clamp(28px,5vw,44px)/1.1 'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.gatemsg p{color:var(--mute);font-size:18px;margin-top:8px}
+.gateflash{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:24px;text-align:center}
+.gateflash svg{width:min(36vw,220px);height:auto;display:none}
+.gateflash h2{font:700 clamp(34px,7vw,72px)/1.05 'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.gateflash p{font-size:clamp(18px,3vw,26px);opacity:.92}
+.gate[data-state=ok] .gateflash{display:flex;background:radial-gradient(circle at 50% 40%,#2BC275,#0E7A45);animation:flash .25s ease-out}
+.gate[data-state=no] .gateflash{display:flex;background:radial-gradient(circle at 50% 40%,#FF4655,#9E0F1C);animation:flash .25s ease-out}
+.gate[data-state=ok] .ok,.gate[data-state=no] .no{display:block}
+@keyframes flash{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.gatelog{width:100%;text-align:left}
+.kiosk .top,.kiosk .tabbar,.kiosk footer{display:none}.kiosk main{padding:24px 0}
+
+/* Ruslan (week 14): class management */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip-pick>span{padding:10px 14px;font-size:14px;border-width:1px}
+.clslink{text-decoration:none;color:var(--text);transition:border-color .2s}.clslink:hover{border-color:var(--edge);opacity:1}
+.clslink.gone{opacity:.55}.clslink.gone h3{text-decoration:line-through}
+.filters{align-items:flex-end}.filters .grow-label{flex:1 1 200px}
+
+/* class rows */
+.cls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:20px 22px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.cls .when{flex:0 0 120px}.cls .when .num{font-size:36px;font-weight:500}
+.cls .what{flex:999 1 260px;min-width:0}.cls .what h3{font-size:clamp(28px,3.6vw,42px);line-height:1}
+.cls .seats{flex:0 0 170px;display:flex;flex-direction:column;gap:8px}
+.cls .act{flex:0 0 220px}.cls .act .btn{width:100%}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:6px;background:var(--red)}.bar.full i{background:var(--text)}
+
+/* member app: home */
+.apphead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.apphead h1{font:700 24px 'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font:600 15px 'Inter',sans-serif;text-decoration:none;color:var(--text)}
+.chip svg{width:18px;height:18px}
+.promo{background:var(--text);color:var(--on-text);border-radius:var(--r);padding:26px;display:flex;flex-direction:column;gap:14px}
+.promo h2{font-size:clamp(24px,3vw,32px)}.promo .red{color:var(--red)}
+.promo li{display:flex;gap:10px;align-items:center;font-size:17px}.promo ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.promo .btn{background:var(--bg);color:var(--text)}
+.burn{position:relative;overflow:hidden;border-radius:var(--r);padding:28px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;
+background:radial-gradient(420px 300px at 85% 40%,rgba(255,110,50,.85),transparent 65%),radial-gradient(500px 360px at 100% 100%,#D7192A,transparent 70%),#140606;isolation:isolate}
+.burn .big{position:absolute;right:-10px;bottom:-30px;width:260px;height:260px;opacity:.9;z-index:-1}
+.burn h2{font-size:clamp(38px,6vw,64px);line-height:.9;background:var(--flame);-webkit-background-clip:text;background-clip:text;color:transparent}
+.burn p{max-width:420px;color:#F4E6DC}
+.burn .btn{align-self:flex-start}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px}
+.quick a{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;font:500 14px 'Inter',sans-serif;color:var(--text);text-align:center}
+.quick i{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:20px;background:var(--panel2);border:1px solid var(--line)}
+.quick svg{width:28px;height:28px}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.rail>*{scroll-snap-align:start}
+.wcard{position:relative;min-height:240px;border-radius:var(--r);padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;text-decoration:none;overflow:hidden;
+background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.85)),var(--bgimg,radial-gradient(260px 220px at 70% 30%,#5A1016,#1A0B0C))}
+.wcard h3{font-size:30px}.wcard span{color:#CFCAC2}
+.wcard .ico{position:absolute;top:18px;right:18px;width:54px;height:54px;opacity:.85}
+
+/* flames */
+.flame{display:inline-block;width:1em;height:1em;vertical-align:-.12em}
+.flamebadge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#0B0B0C;border:2px solid var(--bg);font:700 15px var(--mono);color:#fff}
+.rules{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.rules>div{display:flex;gap:16px;align-items:center;padding:20px 22px}.rules>div+div{border-top:1px solid var(--line)}
+.rules i{flex:0 0 52px;height:52px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:#FF6A3D}
+.rules i svg{width:24px;height:24px}.rules b{display:block;font-size:17px}
+.dots{display:flex;gap:8px}.dots span{width:34px;height:34px;border-radius:50%;border:2px dashed var(--edge);display:flex;align-items:center;justify-content:center}
+.dots span.on{border:0;background:var(--flame)}
+.lead{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--r-sm)}
+.lead+.lead{margin-top:6px}.lead .pl{width:34px;font:700 18px var(--mono);color:var(--mute)}
+.lead .nm{flex:1;font-weight:600}.lead.me{background:rgba(215,25,42,.18);box-shadow:inset 0 0 0 1px var(--red)}
+.lead.prize .pl{color:#FFB547}
+
+/* profile */
+.avatar{position:relative;width:104px;height:104px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:700 38px var(--display)}
+.avatar .flamebadge{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.ring{position:relative;width:104px;height:104px;margin:0 auto}
+.ring svg{width:104px;height:104px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 32px var(--display)}
+.actgrid{display:grid;gap:20px;align-items:start}
+@media (min-width:900px){.actgrid{grid-template-columns:minmax(0,520px) minmax(0,1fr)}}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;gap:8px;text-align:center;width:100%}
+.calendar .dn{font:600 12px var(--mono);color:var(--mute);padding:6px 0}
+.calendar .d{aspect-ratio:1/1;width:100%;min-width:0;border-radius:14px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 15px 'Inter',sans-serif;color:var(--mute);position:relative}
+.calendar .d.out{visibility:hidden}.calendar .d.today{border-color:var(--text);color:var(--text)}
+.calendar .d.gym{background:var(--flame);border-color:transparent;color:#fff;font-weight:700}
+.calendar .d.cls::after{content:"";position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;background:#fff}
+.calendar .d.noshow{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:var(--red-hi)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.tile{background:var(--panel2);border-radius:var(--r-sm);padding:18px;display:flex;flex-direction:column;gap:8px}
+.tile .tag{display:flex;align-items:center;gap:8px}.tile .num{font-size:40px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--red)}
+.bars i.zero{background:var(--line)}
+.bars span{font:600 10px var(--mono);color:var(--mute)}
+.level{border-radius:var(--r);padding:24px;background:radial-gradient(300px 200px at 80% 0,rgba(255,181,71,.25),transparent 70%),var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.level .num{font-size:44px}
+.wchart{position:relative;height:120px;margin:8px 6px}
+.wchart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wchart i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 3px var(--panel)}
+
+/* pass screen (like the QR screen of Invictus) */
+.passscreen{min-height:calc(100vh - 140px);display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;padding-top:10px}
+.passscreen h1{font:700 clamp(28px,5vw,40px)/1.15 'Inter',sans-serif;text-transform:none;letter-spacing:0;max-width:520px}
+.passcard{background:#fff;color:#0B0B0C;border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:12px;max-width:460px;width:100%}
+.passcard .tag{color:#55524C}.passcard .stripe{display:none}
+.barcode{display:block;width:100%;height:auto}
+.code{font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.3em;text-align:center}
+.close{position:absolute;left:0;top:0}
+
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 10px;border-top:1px solid var(--line)}
+th{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:400}
+.scroll{overflow-x:auto}
+
+footer{border-top:1px solid var(--line);padding:20px 0}
+
+/* ---------- Liquid Glass tab bar: the ONE navigation of the site, phone and computer ---------- */
+.tabbar{position:fixed;z-index:30;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+width:min(calc(100% - 24px),calc(var(--n) * 108px));display:grid;grid-template-columns:repeat(var(--n),1fr);padding:6px;border-radius:999px;
+touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;view-transition-name:tabbar}
+.tabbar a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;border-radius:999px;
+font:600 11px 'Inter',sans-serif;text-decoration:none;color:var(--tab);transition:color .2s,transform .2s;-webkit-tap-highlight-color:transparent}
+.tabbar a svg{width:24px;height:24px}
+.tabbar a.on{color:var(--tab-on)}.tabbar a.hover{transform:scale(1.06)}
+/* week 14: the Pass tab has the same size as the others (the red circle did not fit into the lens):
+   red icon, and when the lens stands on it, the lens itself becomes red glass */
+.tabbar a.main{gap:3px}.tabbar a.main b{display:contents}
+.tabbar a.main svg{color:var(--red-hi)}
+.tabbar a.main.on svg,.tabbar a.main.hover svg{color:#fff}.tabbar a.main.on{color:#fff}
+.lens.accent{background:linear-gradient(180deg,rgba(255,80,95,.92),rgba(200,18,36,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(215,25,42,.45)}
+/* the lens: a lighter glass drop under the active tab. Hold and drag it to another tab, release = go there */
+.lens{position:absolute;z-index:0;left:0;top:6px;bottom:6px;border-radius:999px;pointer-events:none;will-change:transform;
+background:var(--lensbg);box-shadow:inset 0 1px 0 var(--lenshi),inset 0 -1px 0 rgba(255,255,255,.06),0 4px 16px var(--shadow);
+transition:transform .38s cubic-bezier(.2,1.25,.35,1),width .3s,background .2s,box-shadow .2s,top .2s,bottom .2s;view-transition-name:tablens}
+.tabbar.pressing .lens{transition:transform .08s linear,background .2s,box-shadow .2s,top .2s,bottom .2s;top:1px;bottom:1px;
+background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18)}
+.tabbar.no-anim .lens{transition:none}
+/* week 14: while the finger moves, the lens follows it 1:1 (no transition = no lag), the spring is only on release */
+.tabbar.dragging .lens{transition:background .2s,box-shadow .2s,top .2s,bottom .2s}
+
+/* ---------- week 14 · Radmir: computer = navigation in the header, no floating bubble at the bottom ---------- */
+.deskbar{display:none}
+@media (min-width:1025px) and (pointer:fine){
+ .tabbar{display:none}
+ main{padding-bottom:56px}
+ .top .wrap{gap:24px}
+ .deskbar{display:flex;flex:1;justify-content:center;gap:4px;min-width:0}
+ .deskbar a{position:relative;display:flex;align-items:center;gap:8px;height:64px;padding:0 14px;text-decoration:none;color:var(--mute);font:600 15px 'Inter',sans-serif;white-space:nowrap;transition:color .2s}
+ .deskbar a svg{width:20px;height:20px}
+ .deskbar a:hover{color:var(--text);opacity:1}
+ .deskbar a.on{color:var(--text)}
+ .deskbar a::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--red);transform:scaleX(0);transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+ .deskbar a.on::after{transform:scaleX(1)}
+ .deskbar a.on svg{color:var(--red-hi)}
+}
+@media (min-width:1025px) and (max-width:1180px) and (pointer:fine){.deskbar a span{display:none}.deskbar a{padding:0 16px}}
+/* phones and tablets: a lighter blur = smoother scrolling */
+@media (max-width:1024px),(pointer:coarse){.glass{-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}}
+@media (hover:hover){.tabbar a:hover{color:var(--tab-on);opacity:1}}
+html[data-theme=light] .tabbar.pressing .lens{background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 10px 30px var(--shadow),0 0 0 1px var(--glass-line)}
+
+/* ---------- scrollbars in our design ---------- */
+html{scrollbar-color:var(--thumb) transparent;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px;border:3px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--red)}
+::-webkit-scrollbar-corner{background:transparent}
+.rail,.scroll{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent;touch-action:pan-x pan-y}
+.rail::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{border-color:var(--panel)}
+
+/* ---------- feels like an app, not a site ---------- */
+html,body{overflow-x:clip;max-width:100%}
+body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}   /* pan-y: no pinch / double tap zoom, without JS */
+.top,.tabbar,.btn,.seg,.quick,.iconbtn,.avatar-sm,.pop,.chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{font-size:max(16px,1em)}            /* iPhone does not zoom into a field */
+@view-transition{navigation:auto}                         /* smooth change of pages, tab bar stays still */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}.lens{transition:none}}
+
+.install{display:none}
+@media (max-width:760px){
+ .wrap{padding:0 16px}main{padding:20px 0 130px}
+ .top .wrap{min-height:58px}.msgs{top:58px}.brand{font-size:22px}.logo{width:28px;height:28px}
+ /* week 14: a clean phone header, iOS style: icons without frames */
+ .who{gap:2px}
+ .top .iconbtn,.top .bell{background:none;border:0;min-width:40px;padding:0 8px}
+ .top .iconbtn .mono,.top .iconbtn .chev{display:none}
+ .top .bell b{top:2px;right:2px}
+ .avatar-sm{width:36px;height:36px;font-size:13px;border:0;margin-left:6px}
+ .top .btn.sm{min-height:36px}
+ .hero .wrap{padding-top:40px;padding-bottom:40px}.hero .ghostword{font-size:140px}
+ .cls{padding:16px}.cls .when{flex:1 0 100%;display:flex;justify-content:space-between;align-items:baseline}.cls .when .num{font-size:28px}
+ .cls .seats,.cls .act{flex:1 1 100%}
+ .quick i{width:60px;height:60px;border-radius:18px}
+ footer{padding-bottom:120px}
+ .calendar{gap:6px}.calendar .d{border-radius:12px;font-size:14px}
+ .install{display:flex}
+ .top .pop{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));min-width:0;background:var(--panel)!important}
+}
+@media (display-mode:standalone){.install{display:none!important}footer{display:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--panel)}}
+/* smooth change of the theme */
+html.theming,html.theming *{transition:background-color .25s,color .25s,border-color .25s!important}

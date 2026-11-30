@@ -1,0 +1,23 @@
+{% extends "booking/base.html" %}{% block title %}Month report · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<a class="tag" href="{% url 'report' %}">← Reports</a>
+<div class="between" style="align-items:flex-end"><div class="stack gap8"><span class="tag">Month report · classes and trainers</span><h1 class="display mid">{{ title }}</h1></div>
+<span class="center"><a class="iconbtn" href="?y={{ prev.0 }}&m={{ prev.1 }}" aria-label="Previous month">‹</a><a class="iconbtn" href="?y={{ next.0 }}&m={{ next.1 }}" aria-label="Next month">›</a></span></div>
+
+<div class="grid g2">
+<section class="card verdict add"><span class="tag">Add more</span>{% for r in add %}<div class="stack" style="gap:2px"><strong>{{ r.name }}</strong><span class="mute">{{ r.advice }} · fill {{ r.fill }}% · queue {{ r.queue }}</span></div>{% empty %}<p class="mute">Nothing to add this month</p>{% endfor %}</section>
+<section class="card verdict weak"><span class="tag">Change or remove</span>{% for r in weak %}<div class="stack" style="gap:2px"><strong>{{ r.name }}</strong><span class="mute">{{ r.advice }} · fill {{ r.fill }}%{% if r.rating %} · ★ {{ r.rating }}{% endif %}</span></div>{% empty %}<p class="mute">All classes are fine</p>{% endfor %}</section>
+<section class="card verdict top"><span class="tag">Best trainers</span>{% for t in top %}<div class="stack" style="gap:2px"><strong>{{ t.trainer.full_name }}</strong><span class="mute">★ {{ t.rating }} · fill {{ t.fill }}%</span></div>{% empty %}<p class="mute">Not enough ratings yet</p>{% endfor %}</section>
+<section class="card verdict weak"><span class="tag">Talk to the trainer</span>{% for t in talk %}<div class="stack" style="gap:2px"><strong>{{ t.trainer.full_name }}</strong><span class="mute">{{ t.advice }}</span></div>{% empty %}<p class="mute">No problems</p>{% endfor %}</section></div>
+
+<section class="stack"><h2 class="h2">Classes</h2>
+<div class="scroll"><table><tr><th>Class</th><th>Sessions</th><th>Fill rate</th><th>Show rate</th><th>Rating</th><th>Waiting list</th><th>Advice</th></tr>
+{% for r in classes %}<tr><td><strong>{{ r.name }}</strong></td><td>{{ r.sessions }}</td><td>{{ r.fill }}%</td><td>{% if r.show is None %}-{% else %}{{ r.show }}%{% endif %}</td>
+<td>{% if r.rating %}★ {{ r.rating }} <span class="mute">({{ r.ratings }})</span>{% else %}-{% endif %}</td><td>{{ r.queue }}</td><td><span class="pill {% if r.verdict == 'add' %}on{% elif r.verdict != 'ok' %}wait{% endif %}">{{ r.verdict }}</span> <span class="mute">{{ r.advice }}</span></td></tr>
+{% empty %}<tr><td colspan="7" class="mute">No classes this month</td></tr>{% endfor %}</table></div></section>
+
+<section class="stack"><h2 class="h2">Trainers</h2>
+<div class="scroll"><table><tr><th>Trainer</th><th>Classes</th><th>Fill rate</th><th>Show rate</th><th>Rating</th><th>Advice</th></tr>
+{% for t in trainers %}<tr><td><strong>{{ t.trainer.full_name }}</strong></td><td>{{ t.sessions }}</td><td>{{ t.fill }}%</td><td>{% if t.show is None %}-{% else %}{{ t.show }}%{% endif %}</td>
+<td>{% if t.rating %}★ {{ t.rating }} <span class="mute">({{ t.ratings }})</span>{% else %}-{% endif %}</td><td><span class="pill {% if t.verdict == 'top' %}on{% elif t.verdict != 'ok' %}wait{% endif %}">{{ t.verdict }}</span> <span class="mute">{{ t.advice }}</span></td></tr>{% endfor %}</table></div></section>
+<p class="mute" style="font-size:14px">Rules: fill rate 85% and more or 2+ people in the waiting list per class = add classes; below 40% = fewer classes or another time; rating below 3.5 = talk to the trainer. Ratings count from 3 answers.</p>
+</div>{% endblock %}

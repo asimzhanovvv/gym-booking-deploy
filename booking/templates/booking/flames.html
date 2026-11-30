@@ -1,0 +1,35 @@
+{% extends "booking/base.html" %}{% block title %}Flames · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<section class="burn" style="min-height:300px">
+<svg class="big" viewBox="0 0 24 24" aria-hidden="true" style="color:rgba(255,190,120,.35);width:320px;height:320px"><use href="#i-flame"/></svg>
+<div class="stack gap8"><span class="tag" style="color:#FFD9C2">Season · {{ game.season_start|date:"d.m" }} to {{ game.season_end|date:"d.m" }}</span>
+<h2>QUAT Burn</h2>
+<p>From the first to the last day of the month collect flames and climb the rating.</p></div>
+<div class="grid g3" style="max-width:640px">
+<div><span class="tag" style="color:#FFD9C2">This month</span><div class="num" style="font-size:52px">{{ game.season_flames }}</div></div>
+<div><span class="tag" style="color:#FFD9C2">Place</span><div class="num" style="font-size:52px">{% if game.place %}#{{ game.place }}{% else %}-{% endif %}</div></div>
+<div><span class="tag" style="color:#FFD9C2">Streak</span><div class="num" style="font-size:52px">{{ game.streak }}</div></div></div></section>
+
+<div class="split">
+<div class="grow stack">
+<h2 class="h2">How to get flames</h2>
+<div class="rules">
+<div><i><svg aria-hidden="true"><use href="#i-flame"/></svg></i><span><b>Come to the gym</b><span class="mute">Every gym day: 1 flame</span></span></div>
+<div><i><svg aria-hidden="true"><use href="#i-cal"/></svg></i><span><b>Go to group classes</b><span class="mute">Every class attended: 1 more flame</span></span></div>
+<div><i><svg aria-hidden="true"><use href="#i-target"/></svg></i><span><b>Reach the weekly goal</b><span class="mute">{{ week_goal }} gym days in one week: 2 flames and +1 week to the streak</span></span></div>
+<div><i><svg aria-hidden="true"><use href="#i-trophy"/></svg></i><span><b>Fight for a free month</b><span class="mute">{{ prize_places }} women and {{ prize_places }} men with the most flames of the month</span></span></div></div>
+
+<section class="card"><div class="between"><span class="tag">This week</span><span class="mono">{{ game.week_done }}/{{ game.week_goal }}</span></div>
+<div class="dots">{% for i in week_dots %}<span class="{% if i < game.week_done %}on{% endif %}">{% if i < game.week_done %}<svg width="18" height="18" aria-hidden="true" style="color:#fff"><use href="#i-flame"/></svg>{% endif %}</span>{% endfor %}</div>
+<p class="mute">Level {{ game.level.name }}{% if game.level.next %} · {{ game.flames }} of {{ game.level.next }} flames to the next level{% endif %}</p>
+<div class="bar"><i style="width:{{ game.level.pct }}%;background:#FF6A3D"></i></div></section>
+</div>
+
+<section class="side stack">
+<h2 class="h2">Rating</h2>
+<nav class="seg"><a href="?g=f" class="{% if gender == 'f' %}on{% endif %}">Women</a><a href="?g=m" class="{% if gender == 'm' %}on{% endif %}">Men</a></nav>
+<div>{% for r in board %}<div class="lead {% if r.user_id == user.id %}me{% endif %} {% if r.prize %}prize{% endif %}">
+<span class="pl">{{ r.place }}</span><span class="nm">{{ r.name }}{% if r.user_id == user.id %} · you{% endif %}</span>
+<span class="mono">{{ r.flames }} <svg class="flame" aria-hidden="true" style="color:#FF6A3D"><use href="#i-flame"/></svg></span></div>
+{% empty %}<p class="mute">Nobody has flames this month yet. Be the first!</p>{% endfor %}</div>
+<p class="mute" style="font-size:14px">Places 1-{{ prize_places }} get a free month at the end of the season. Only the first name is shown.</p>
+</section></div></div>{% endblock %}

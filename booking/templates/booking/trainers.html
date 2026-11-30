@@ -1,0 +1,8 @@
+{% extends "booking/base.html" %}{% block title %}Trainers · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<h1 class="display">Trainers</h1>
+<div class="grid g2">{% for t in trainers %}<article class="card">
+<span class="tag">{{ t.specialization|default:"Trainer" }}</span><h2 class="h2">{{ t.full_name }}</h2>
+<div class="stack gap8">{% for s in t.upcoming %}<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><strong>{{ s.class_name }}</strong><span class="mono mute">{{ s.start_time|date:"D d.m · H:i" }}</span></div>
+{% empty %}<p class="mute">No upcoming classes</p>{% endfor %}</div>
+<a class="btn ghost" style="align-self:flex-start" href="{% url 'schedule' %}?q={{ t.full_name|urlencode }}">Classes of this trainer</a>
+</article>{% empty %}<p class="mute">No trainers yet</p>{% endfor %}</div></div>{% endblock %}

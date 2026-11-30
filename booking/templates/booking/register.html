@@ -1,0 +1,24 @@
+{% extends "booking/base.html" %}{% block title %}Join · QUAT gym{% endblock %}
+{% block hero %}<section class="band {{ photo }}"><div class="wrap stack gap8"><span class="tag">Step 1 of 2 · account, then payment</span><h1 class="display">Join</h1></div></section>{% endblock %}
+{% block content %}<form method="post" class="split">{% csrf_token %}
+<div class="grow form">
+<h2 class="h2">About you</h2>
+<label>Full name<input name="full_name" required value="{{ form.full_name }}" autocomplete="name"></label>
+<div class="row"><label>Email<input name="email" type="email" required value="{{ form.email }}" autocomplete="email"></label>
+<label>Phone<input name="phone" value="{{ form.phone }}" autocomplete="tel" placeholder="+7 700 000 0000"></label></div>
+<label>Password · 8 characters or more<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+<h2 class="h2" style="margin-top:14px">Body and goal</h2>
+<p class="mute">Optional. Used for your statistics and workout advice.</p>
+<div class="row"><label>Gender<select name="gender"><option value="">Not set</option><option value="m" {% if form.gender == "m" %}selected{% endif %}>Male</option><option value="f" {% if form.gender == "f" %}selected{% endif %}>Female</option></select></label>
+<label>Height, cm<input name="height_cm" type="number" min="100" max="250" value="{{ form.height_cm }}"></label>
+<label>Weight, kg<input name="weight_kg" type="number" min="30" max="300" step="0.1" value="{{ form.weight_kg }}"></label></div>
+<label>Goal<select name="goal"><option value="">Not set</option>{% for k, v in goals %}<option value="{{ k }}" {% if form.goal == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+</div>
+<div class="side form">
+<fieldset><legend>Membership · you can pay right after</legend>
+{% for p in plans %}<label class="pick"><input type="radio" name="plan" value="{{ p.id }}" {% if picked == p.id or not picked and forloop.first %}checked{% endif %}>
+<span><span>{{ p.name }}<br><small class="mute" style="font-weight:400">{{ p.duration_days }} days · {% if p.visits_limit %}{{ p.visits_limit }} visits{% else %}unlimited{% endif %}</small></span><b>{{ p.price|floatformat:0 }} ₸</b></span></label>{% endfor %}
+<label class="pick"><input type="radio" name="plan" value=""><span>Decide later</span></label></fieldset>
+<button class="btn wide">Create account</button>
+<p class="mute">Already a member? <a href="{% url 'login' %}">Log in</a></p>
+</div></form>{% endblock %}

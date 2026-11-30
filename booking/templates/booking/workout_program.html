@@ -1,0 +1,14 @@
+{% extends "booking/base.html" %}{% block title %}Program · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+{% include "booking/_training_nav.html" with part="personal" sub="program" %}
+<div class="split">
+<form method="post" class="grow form card">{% csrf_token %}<h2 class="h2">Your week</h2>
+<fieldset><legend>How many days a week do you train?</legend><div class="daypick">
+{% for n in day_range %}<a href="?days={{ n }}" class="{% if n == days %}on{% endif %}">{{ n }}</a>{% endfor %}</div>
+<input type="hidden" name="days" value="{{ days }}"></fieldset>
+<fieldset><legend>Program</legend>
+{% for key, label in splits %}<label class="pick"><input type="radio" name="split" value="{{ key }}" {% if key == split %}checked{% endif %}><span>{{ label }}{% if key == recommended %}<small class="pill on">recommended</small>{% endif %}</span></label>{% endfor %}</fieldset>
+<p class="mute" style="font-size:14px">2-3 days: full body, every muscle twice a week. 4 days: upper / lower. 5-6 days: push / pull / legs.</p>
+<button class="btn">Save program</button></form>
+<section class="side stack"><span class="tag">Week preview</span>
+{% for d in week %}<div class="kpi"><span class="tag">Day {{ d.n }}</span><strong style="font-size:20px">{{ d.title }}</strong><span class="mute">{{ d.groups|join:" · " }}</span></div>{% endfor %}
+</section></div></div>{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "booking/base.html" %}{% block title %}My classes · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<div class="split" style="align-items:flex-end"><h1 class="display grow">{% if role == "admin" %}Trainer classes{% else %}My classes{% endif %}</h1>
+<p class="side mute" style="font-size:18px">Who is in the gym comes from the pass scan at the turnstile or the front desk. Nothing to mark by hand: change it only if somebody came without a scan.</p></div>
+{% for s in sessions %}<section class="roster {% if s.live %}live{% endif %}">
+<header><div class="stack gap8"><span class="tag">{% if s.live %}Now{% elif s.over %}Finished{% else %}{{ s.start_time|date:"D d.m" }}{% endif %} · {{ s.start_time|date:"H:i" }}-{{ s.end_time|date:"H:i" }}{% if s.room %} · {{ s.room }}{% endif %}</span>
+<h2 class="h2">{{ s.class_name }}</h2>{% if s.co_trainers.all %}<span class="mute">{{ s.trainers_label }}</span>{% endif %}</div>
+<div class="count"><b class="num">{{ s.in_gym }}</b><span class="mute">of {{ s.people|length }} in the gym</span></div></header>
+<div class="people">{% for b in s.people %}<div class="person {% if b.status == 'attended' or b.scan %}in{% elif b.status == 'no-show' %}out{% endif %}">
+<i class="dot" aria-hidden="true"></i>
+<div class="who-p"><strong>{{ b.user.get_full_name|default:b.user.username }}</strong>
+<span class="mute">{% if b.scan %}In the gym · scan {{ b.scan|date:"H:i" }}{% elif b.status == "attended" %}Came · marked by the trainer{% elif b.status == "no-show" %}Did not come{% elif s.today %}Not in the gym yet{% else %}Booked{% endif %}</span></div>
+{% if not b.scan and s.today %}<details class="menu fix"><summary class="iconbtn" aria-label="Change"><svg width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg></summary>
+<div class="pop glass" role="menu"><form method="post" action="{% url 'mark' b.id %}">{% csrf_token %}
+<button class="popbtn" name="status" value="attended">Came without a scan</button><button class="popbtn" name="status" value="no-show">Did not come</button></form></div></details>{% endif %}
+</div>{% empty %}<p class="mute">Nobody booked yet</p>{% endfor %}</div>
+</section>{% empty %}<div class="card dash"><p class="mute">No classes assigned to you</p></div>{% endfor %}
+</div>
+{% if auto_refresh %}<script>setTimeout(function(){if(!document.querySelector('details[open]'))location.reload();},30000);</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "booking/base.html" %}{% block title %}My bookings · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+{% include "booking/_training_nav.html" with part="group" sub="my" %}
+{% if live %}<section class="livecard" id="live" data-start="{{ live_start }}" data-end="{{ live_end }}" data-every="{{ quote_every }}">
+<span id="lbl-start" hidden>Starts in</span><span id="lbl-end" hidden>Until the end</span>
+<div class="ringwrap"><svg viewBox="0 0 120 120" class="bigring" aria-hidden="true"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="prog" id="ringprog"/></svg>
+<div class="ringtxt"><span class="tag" id="ringlabel">Until the end</span><b class="num" id="ringtime">--:--</b><span class="mute">{{ live.session.class_name }}</span></div></div>
+<div class="stack gap8 livetext"><span class="tag">Now · {{ live.session.class_name }} · {{ live.session.trainers_label }}</span>
+<p class="quote" id="quote" aria-live="polite">{{ quotes.0 }}</p>
+<button type="button" class="btn ghost sm" id="notifyme" hidden>Notify me at the end</button></div>
+{{ quotes|json_script:"quotelist" }}
+</section>
+<dialog class="sheet glass" id="donesheet"><form method="post" action="{% url 'rate_class' live.id %}" class="form">{% csrf_token %}
+<span class="tag">00:00 · {{ live.session.class_name }}</span><h2 class="h2">Well done! Keep it up!</h2>
+<p class="mute">The class is over. How was it?</p>
+<div class="stars" role="radiogroup" aria-label="Rating">{% for n in "12345" %}<label><input type="radio" name="stars" value="{{ n }}" required><span aria-hidden="true">★</span><b class="sr">{{ n }}</b></label>{% endfor %}</div>
+<label>Comment · optional<input name="comment" maxlength="300" placeholder="Great energy, too crowded, loved the music..."></label>
+<button class="btn wide">Send rating</button><button type="button" class="btn ghost wide" data-close>Later</button></form></dialog>{% endif %}
+<h1 class="display">My bookings</h1>
+{% if queue %}<section class="stack"><h2 class="h2">Waiting list</h2>
+{% for e in queue %}<article class="cls">
+<div class="when"><span class="tag">{{ e.session.start_time|date:"D d.m" }}</span><div class="num">{{ e.session.start_time|date:"H:i" }}</div></div>
+<div class="what"><h3>{{ e.session.class_name }}</h3><p class="mute">{{ e.session.trainer }} · {{ e.session.room }}</p></div>
+<div class="seats"><span class="pill wait">#{{ e.position }} in queue</span></div>
+<div class="act"><form method="post" action="{% url 'waitlist_leave' e.id %}">{% csrf_token %}<button class="btn ghost">Leave queue</button></form></div>
+</article>{% endfor %}
+<p class="mute">If somebody cancels, the first in the queue is booked automatically and gets a notification. The queue closes 2 hours before the class.</p></section>{% endif %}
+<section>{% for b in bookings %}<article class="cls">
+<div class="when"><span class="tag">{{ b.session.start_time|date:"D d.m" }}</span><div class="num">{{ b.session.start_time|date:"H:i" }}</div></div>
+<div class="what"><h3>{{ b.session.class_name }}</h3><p class="mute">{{ b.session.trainer }} · {{ b.session.room }}</p></div>
+<div class="seats"><span class="pill {% if b.status == 'booked' %}on{% endif %}">{{ b.status }}</span></div>
+<div class="act">{% if b.status == "booked" %}<form method="post" action="{% url 'cancel' b.id %}">{% csrf_token %}<button class="btn ghost">Cancel</button></form>
+{% elif b.rated %}<span class="red" aria-label="{{ b.rated.stars }} of 5">{% for i in "12345" %}{% if forloop.counter <= b.rated.stars %}★{% else %}☆{% endif %}{% endfor %}</span>
+{% elif b.can_rate %}<button type="button" class="btn line" data-rate="{{ b.id }}" data-name="{{ b.session.class_name }}">Rate the class</button>{% endif %}</div>
+</article>{% empty %}<div class="card" style="align-items:center;text-align:center;padding:48px 20px"><svg width="56" height="56" aria-hidden="true" style="color:var(--edge)"><use href="#i-cal"/></svg><p class="mute">No bookings yet</p><a class="btn" href="{% url 'schedule' %}">All classes</a></div>{% endfor %}</section>
+<p class="mute">Cancellation closes 2 hours before the class.</p></div>
+<dialog class="sheet glass" id="ratesheet"><form method="post" class="form" id="rateform">{% csrf_token %}
+<span class="tag" id="ratename"></span><h2 class="h2">How was the class?</h2>
+<div class="stars" role="radiogroup" aria-label="Rating">{% for n in "12345" %}<label><input type="radio" name="stars" value="{{ n }}" required><span aria-hidden="true">★</span><b class="sr">{{ n }}</b></label>{% endfor %}</div>
+<label>Comment · optional<input name="comment" maxlength="300" placeholder="Great energy, too crowded, loved the music..."></label>
+<button class="btn wide">Send rating</button><button type="button" class="btn ghost wide" data-close>Later</button></form></dialog>
+<script>
+(function(){
+/* Nizhat (week 14): rate a class */
+var rs=document.getElementById('ratesheet'),rf=document.getElementById('rateform');
+function openRate(id,name){rf.action='/my/rate/'+id+'/';document.getElementById('ratename').textContent=name;rs.showModal();}
+document.querySelectorAll('[data-rate]').forEach(function(b){b.addEventListener('click',function(){openRate(b.dataset.rate,b.dataset.name);});});
+document.querySelectorAll('dialog [data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('dialog').close();});});
+{% if rate_id %}var auto=document.querySelector('[data-rate="{{ rate_id }}"]');if(auto)openRate(auto.dataset.rate,auto.dataset.name);{% endif %}
+/* live class: ring with the time left, a new line every 5 minutes, at 00:00 "well done" + stars */
+var live=document.getElementById('live');if(!live)return;
+var start=+live.dataset.start*1000,end=+live.dataset.end*1000,every=+live.dataset.every*60000,
+q=JSON.parse(document.getElementById('quotelist').textContent),ring=document.getElementById('ringprog'),L=2*Math.PI*52,shown=-1,fired=false;
+ring.style.strokeDasharray=L;
+function pad(n){return ('0'+n).slice(-2);}
+function tick(){var now=Date.now(),before=now<start,left=Math.max(0,Math.round(((before?start:end)-now)/1000));
+document.getElementById('ringlabel').textContent=document.getElementById(before?'lbl-start':'lbl-end').textContent;
+var h=Math.floor(left/3600),m=Math.floor(left%3600/60),s=left%60;
+document.getElementById('ringtime').textContent=(h?h+':'+pad(m):pad(m))+':'+pad(s);
+var part=before?0:Math.min(1,(now-start)/(end-start));ring.style.strokeDashoffset=L*(1-part);
+var k=Math.floor(Math.max(0,now-start)/every)%q.length;if(k!==shown){shown=k;var p=document.getElementById('quote');p.classList.remove('in');void p.offsetWidth;p.textContent=q[k];p.classList.add('in');}
+if(!before&&left===0&&!fired){fired=true;finish();}}
+function finish(){live.classList.add('over');document.getElementById('donesheet').showModal();if(navigator.vibrate)navigator.vibrate([80,60,80]);
+if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker){navigator.serviceWorker.ready.then(function(r){
+r.showNotification('QUAT',{body:document.querySelector('#donesheet h2').textContent,icon:'/static/booking/icons/icon-192.png',tag:'class-end'});});}}
+tick();var timer=setInterval(function(){tick();if(fired)clearInterval(timer);},1000);
+var nb=document.getElementById('notifyme');if(window.Notification&&Notification.permission==='default'){nb.hidden=false;
+nb.addEventListener('click',function(){Notification.requestPermission().then(function(){nb.hidden=true;});});}
+})();
+</script>{% endblock %}

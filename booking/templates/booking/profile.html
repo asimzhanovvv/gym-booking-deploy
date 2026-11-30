@@ -1,0 +1,92 @@
+{% extends "booking/base.html" %}{% block title %}Profile · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<div class="between"><h1 class="display mid">Profile</h1>
+<div class="center"><span class="pill">{{ role }}</span><a class="iconbtn" href="?tab=edit" aria-label="Settings"><svg width="22" height="22" aria-hidden="true"><use href="#i-gear"/></svg></a></div></div>
+{% if not profile %}<p class="mute">The administrator account is managed in the admin panel.</p>{% else %}
+{% if role == "member" %}<nav class="seg"><a href="?tab=stats" class="{% if tab == 'stats' %}on{% endif %}">My profile</a><a href="?tab=membership" class="{% if tab == 'membership' %}on{% endif %}">My membership</a></nav>{% endif %}
+
+{% if tab == "stats" %}
+<section class="center" style="gap:24px">
+<div class="avatar">{{ initials }}<span class="flamebadge">{{ game.streak }}<svg class="flame" aria-hidden="true" style="color:#FF6A3D"><use href="#i-flame"/></svg></span></div>
+<div class="stack gap8"><h2 class="h2" style="text-transform:none;font-family:Inter,sans-serif">{{ user.get_full_name }}</h2>
+<span class="mute">Level {{ game.level.name }} · {{ profile.get_goal_display|default:"Goal not set" }}</span>
+<a class="btn ghost sm" href="?tab=edit" style="align-self:flex-start">Edit profile</a></div></section>
+
+<section class="rings">{% for r in rings %}<div class="stack gap8"><div class="ring"><svg viewBox="0 0 104 104" aria-hidden="true">
+<circle cx="52" cy="52" r="44" fill="none" stroke="var(--line)" stroke-width="9"/>
+<circle cx="52" cy="52" r="44" fill="none" stroke="{% if forloop.last %}#FF6A3D{% else %}var(--red){% endif %}" stroke-width="9" stroke-linecap="round" stroke-dasharray="{{ r.dash }} 276"/></svg><b>{{ r.value }}</b></div>
+<span class="mute">{{ r.label }}</span></div>{% endfor %}</section>
+
+<section class="card"><div class="between"><span class="center" style="gap:10px"><svg width="22" height="22" aria-hidden="true"><use href="#i-cal"/></svg><strong>Activity</strong></span>
+<span class="center"><a class="iconbtn" href="?tab=stats&y={{ prev.0 }}&m={{ prev.1 }}" aria-label="Previous month">‹</a><strong>{{ month.title }}</strong><a class="iconbtn" href="?tab=stats&y={{ next.0 }}&m={{ next.1 }}" aria-label="Next month">›</a></span></div>
+<div class="actgrid"><div class="stack gap8"><div class="calendar">{% for d in weekdays %}<span class="dn">{{ d }}</span>{% endfor %}
+{% for week in calendar %}{% for c in week %}<span class="d {% if not c.in_month %}out{% endif %} {% if c.gym %}gym{% endif %} {% if c.cls %}cls{% endif %} {% if c.noshow %}noshow{% endif %} {% if c.today %}today{% endif %}">{{ c.day.day }}</span>{% endfor %}{% endfor %}</div>
+<div class="center mute" style="font-size:13px"><span class="pill on">gym day</span><span>• class</span><span class="pill" style="border-color:var(--red)">no-show</span></div>
+</div><div class="tiles">
+<div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-code"/></svg>Visits</span><div class="num">{{ month.visits }}</div></div>
+<div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-cal"/></svg>Classes</span><div class="num">{{ month.classes }}</div></div>
+<div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-flame"/></svg>Flames</span><div class="num">{{ month.flames }}</div></div>
+<div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-target"/></svg>Attendance</span><div class="num">{% if month.rate is None %}-{% else %}{{ month.rate }}%{% endif %}</div><span class="mute" style="font-size:13px">{{ month.noshows }} no-shows</span></div></div></div></section>
+
+<div class="grid g2">
+<section class="card"><span class="tag">Gym days per week · 12 weeks</span>
+<div class="bars">{% for b in weeks %}<div><i class="{% if not b.value %}zero{% endif %}" style="height:{{ b.pct }}%"></i><span>{{ b.value }}</span></div>{% endfor %}</div></section>
+<section class="card weight"><div class="between"><span class="tag">Weight</span>{% if weight.change is not None %}<span class="mono">{{ weight.last }} kg{% if weight.points|length > 1 %} · {% if weight.change > 0 %}+{% endif %}{{ weight.change }}{% endif %}</span>{% endif %}</div>
+{% if weight.points %}<div class="wchart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{ weight.path }}" fill="none" stroke="var(--red)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>{% for p in weight.points %}<i style="left:{{ p.x }}%;top:{{ p.y }}%" title="{{ p.kg }} kg"></i>{% endfor %}</div>
+{% else %}<p class="mute">Add your weight in the profile to see the progress.</p>{% endif %}
+<a href="?tab=edit">Update my data</a></section></div>
+{% endif %}
+
+{% if tab == "membership" %}
+<div class="grid g2">
+{% if membership %}<div class="card hot"><div class="between"><span class="tag">Active</span><span class="tag">until {{ membership.end_date|date:"d.m.Y" }}</span></div>
+<div class="num" style="font-size:44px;text-transform:uppercase">{{ membership.plan.name }}</div>
+<p>{% if left is None %}Unlimited gym visits{% else %}{{ left }} of {{ membership.plan.visits_limit }} visits left{% endif %}</p>
+<a class="btn light" href="{% url 'pass' %}">Open my pass</a>
+{% if refund_ok %}<form method="post" action="{% url 'membership_cancel' membership.id %}">{% csrf_token %}<button class="btn ghost wide" style="color:#fff">Cancel and get money back</button></form>
+<p style="font-size:14px">Possible within 3 days after the payment if the membership was not used.</p>{% endif %}</div>
+{% elif pending %}<div class="card dash"><span class="tag">Waiting for cash payment</span><h3 style="font-size:28px">{{ pending.plan.name }}</h3>
+<a class="btn" href="{% url 'pass' %}">Show QR code</a><a class="btn ghost" href="{% url 'plans' %}">Change plan</a>
+<form method="post" action="{% url 'membership_cancel' pending.id %}">{% csrf_token %}<button class="btn ghost wide">Cancel reservation</button></form></div>
+{% else %}<div class="card light" style="align-items:center;text-align:center"><h3 style="font-size:28px">Start training today!</h3><p class="mute">Everything starts with the first visit.</p>
+<a class="btn" href="{% url 'plans' %}">Choose a plan</a></div>{% endif %}
+<div class="level"><span class="tag">Level</span><div class="num">{{ game.level.name }}</div>
+<span class="mute">{{ game.flames }} flames{% if game.level.next %} · next level at {{ game.level.next }}{% endif %}</span>
+<div class="bar"><i style="width:{{ game.level.pct }}%;background:#FF6A3D"></i></div>
+<a href="{% url 'flames' %}">How to get flames</a></div></div>
+{% if history %}<section class="stack gap8"><span class="tag">History</span><div class="list">{% for m in history %}<div class="between"><span>{{ m.plan.name }}</span><span class="mono mute">{{ m.start_date|date:"d.m" }} to {{ m.end_date|date:"d.m.y" }} · {{ m.status }}</span></div>{% endfor %}</div></section>{% endif %}
+<a class="btn ghost" style="align-self:flex-start" href="{% url 'my_bookings' %}">My class bookings</a>
+{% endif %}
+
+{% if coach %}<section class="stack gap40 coach">
+<div class="card coachtip {{ coach.verdict }}"><span class="tag">Advice for you · last 30 days</span><p class="coachtext">{{ coach.tip }}</p>
+<p class="mute quote">{{ coach_quote }}</p></div>
+<div class="grid g4">
+<div class="kpi"><span class="tag">Rating</span><div class="num">{% if coach.stats.rating %}{{ coach.stats.rating }}<span class="red" style="font-size:.6em"> ★</span>{% else %}-{% endif %}</div><span class="mute">{{ coach.stats.ratings }} ratings</span></div>
+<div class="kpi"><span class="tag">Classes</span><div class="num">{{ coach.stats.sessions }}</div><span class="mute">{{ coach.stats.came }} people came</span></div>
+<div class="kpi"><span class="tag">Fill rate</span><div class="num">{{ coach.stats.fill }}%</div><span class="mute">places taken</span></div>
+<div class="kpi"><span class="tag">Show rate</span><div class="num">{% if coach.stats.show is None %}-{% else %}{{ coach.stats.show }}%{% endif %}</div><span class="mute">booked and came</span></div></div>
+<section class="card"><div class="between"><span class="tag">Rating by week · 8 weeks</span>{% if coach.trend is not None %}<span class="mono {% if coach.trend < 0 %}red{% endif %}">{% if coach.trend > 0 %}+{% endif %}{{ coach.trend }}</span>{% endif %}</div>
+<div class="bars">{% for w in coach.weeks %}<div><i class="{% if not w.avg %}zero{% endif %}" style="height:{{ w.pct }}%"></i><span>{% if w.avg %}{{ w.avg }}{% else %}-{% endif %}</span></div>{% endfor %}</div></section>
+<section class="stack"><h2 class="h2">What members say</h2>
+<div class="grid g2">{% for c in coach.comments %}<blockquote class="card review"><span class="red">{% for i in "12345" %}{% if forloop.counter <= c.stars %}★{% else %}☆{% endif %}{% endfor %}</span><p>“{{ c.comment }}”</p>
+<span class="mute">{{ c.booking.user.first_name }} · {{ c.booking.session.class_name }} · {{ c.booking.session.start_time|date:"d.m" }}</span></blockquote>{% empty %}<p class="mute">No comments yet. They appear after the members rate your classes.</p>{% endfor %}</div></section>
+</section>{% endif %}
+
+{% if tab == "edit" %}
+<div class="split">
+<form method="post" class="grow form">{% csrf_token %}<h2 class="h2">Personal data</h2>
+<label>Full name<input name="full_name" value="{{ user.get_full_name }}" required></label>
+<div class="row"><label>Email<input value="{{ user.email }}" disabled></label><label>Phone<input name="phone" value="{{ profile.phone }}"></label></div>
+<div class="row"><label>Gender<select name="gender"><option value="">Not set</option><option value="m" {% if profile.gender == "m" %}selected{% endif %}>Male</option><option value="f" {% if profile.gender == "f" %}selected{% endif %}>Female</option></select></label>
+<label>Height, cm<input name="height_cm" type="number" min="100" max="250" value="{{ profile.height_cm|default_if_none:'' }}"></label>
+<label>Weight, kg<input name="weight_kg" type="number" min="30" max="300" step="0.1" value="{{ profile.weight_kg|default_if_none:''|stringformat:'s' }}"></label></div>
+<label>Goal<select name="goal"><option value="">Not set</option>{% for k, v in goals %}<option value="{{ k }}" {% if profile.goal == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<button class="btn" style="align-self:flex-start">Save</button></form>
+<div class="side stack">
+<a class="btn ghost" href="{% url 'password_change' %}">Change password</a>
+<a class="btn ghost" href="{% url 'logout' %}">Log out</a>
+{% if role == "member" %}<form method="post" action="{% url 'delete_account' %}" class="card dash" style="margin-top:16px">{% csrf_token %}<span class="tag">Danger zone</span>
+<p class="mute">Your account is closed and future bookings are cancelled. Payment history stays for reports.</p>
+<button class="btn ghost">Delete my account</button></form>{% endif %}</div></div>
+{% endif %}
+{% endif %}</div>{% endblock %}

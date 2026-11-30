@@ -1,0 +1,40 @@
+{% extends "booking/base.html" %}{% block title %}Group classes · QUAT gym{% endblock %}
+{% block hero %}{% if role == "guest" %}
+<section class="hero {{ photo }}"><div class="ghostword" aria-hidden="true">Stronger</div><div class="wrap">
+<h1 class="display"><span>Train</span><span class="red">every day.</span><span class="o">Pay once.</span></h1>
+<p>One membership opens the gym floor and the group classes. Show your QR code at the front desk, book a class in two clicks.</p>
+<div class="center"><a class="btn" href="{% url 'register' %}">Join the gym</a><a class="btn ghost" href="{% url 'plans' %}">See plans</a></div>
+</div></section>{% endif %}{% endblock %}
+{% block content %}<div class="stack gap40">
+{% if role == "member" %}{% include "booking/_training_nav.html" with part="group" sub="all" %}{% endif %}
+<div class="between" style="align-items:flex-end">
+<div class="stack gap8"><span class="tag">Group classes · booked separately from gym entry</span><h2 class="{% if role == 'guest' %}h2{% else %}display{% endif %}">Classes</h2></div>
+<form method="get" class="center" role="search" style="flex:1 1 320px;max-width:520px">
+<input type="search" name="q" value="{{ q }}" placeholder="Search: class, trainer, plan" aria-label="Search" style="flex:1 1 200px">
+<button class="btn ghost">Search</button></form>
+</div>
+
+{% if q %}<div class="stack">
+<span class="tag">Results for "{{ q }}"</span>
+{% if found_trainers %}<div class="center"><span class="tag" style="width:90px">Trainers</span>{% for t in found_trainers %}<a class="pill" href="{% url 'trainers' %}">{{ t.full_name }} · {{ t.specialization }}</a>{% endfor %}</div>{% endif %}
+{% if found_plans %}<div class="center"><span class="tag" style="width:90px">Plans</span>{% for p in found_plans %}<a class="pill on" href="{% url 'plans' %}">{{ p.name }} · {{ p.price|floatformat:0 }} ₸</a>{% endfor %}</div>{% endif %}
+{% if not sessions and not found_trainers and not found_plans %}<p class="mute">Nothing found. Try another word.</p>{% endif %}
+<a class="tag" href="{% url 'schedule' %}">Clear search</a></div>{% endif %}
+
+<section>
+{% if role == "member" %}<div class="between" style="padding-bottom:14px"><span class="tag">{{ sessions|length }} upcoming</span><a href="{% url 'my_bookings' %}">My bookings</a></div>{% endif %}
+{% for s in sessions %}<article class="cls">
+<div class="when"><span class="tag">{{ s.start_time|date:"D d.m" }}</span><div class="num">{{ s.start_time|date:"H:i" }}</div></div>
+<div class="what"><h3>{{ s.class_name }}</h3><p class="mute">{{ s.trainers_label }} · {{ s.room }} · {{ s.duration_min }} min</p></div>
+<div class="seats"><div class="between"><span class="tag">Places</span><span class="mono">{{ s.taken }} / {{ s.capacity }}</span></div>
+<div class="bar {% if s.full %}full{% endif %}" aria-hidden="true"><i style="width:{{ s.pct }}%"></i></div>{% if s.waiting %}<span class="tag">{{ s.waiting }} in waiting list</span>{% endif %}</div>
+<div class="act">{% if s.id in my_ids %}<a class="btn line" href="{% url 'my_bookings' %}">Booked ✓</a>
+{% elif s.queue %}<form method="post" action="{% url 'waitlist_leave' s.queue.id %}">{% csrf_token %}<input type="hidden" name="back" value="/"><button class="btn line">In queue · #{{ s.queue.position }}</button></form>
+{% elif role == "member" and s.full and s.queue_open %}<form method="post" action="{% url 'waitlist_join' s.id %}">{% csrf_token %}<button class="btn ghost">Join waiting list</button></form>
+{% elif role == "member" %}<form method="post" action="{% url 'book' s.id %}">{% csrf_token %}<button class="btn {% if s.full %}ghost{% endif %}" {% if s.full %}disabled{% endif %}>{% if s.full %}Full{% else %}Book{% endif %}</button></form>
+{% elif role == "guest" %}<a class="btn ghost" href="{% url 'login' %}?next=/">Log in to book</a>{% endif %}</div>
+</article>{% empty %}{% if not q %}<p class="mute" style="padding:22px 0;border-top:1px solid var(--line)">No classes in the schedule yet.</p>{% endif %}{% endfor %}
+</section>
+
+{% if role == "guest" %}<section class="stack"><h2 class="h2">Membership</h2>{% include "booking/_plans.html" %}</section>{% endif %}
+</div>{% endblock %}

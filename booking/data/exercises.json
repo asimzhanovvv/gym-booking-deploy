@@ -1,0 +1,1334 @@
+{
+ "version": 2,
+ "author": "Askhat Aushet (AI research, week 13)",
+ "scale": "tier 1..5 per goal: 5 = best choice for this goal, 1 = only as a filler",
+ "goals": [
+  "lose",
+  "muscle",
+  "fit",
+  "strength"
+ ],
+ "prescription": {
+  "lose": [
+   "3 x 12-15, rest 45-60 s",
+   "20-30 min, intervals 30 s hard / 60 s easy"
+  ],
+  "muscle": [
+   "4 x 8-12, rest 60-90 s",
+   "10 min easy, as warm-up"
+  ],
+  "fit": [
+   "3 x 10-12, rest 60 s",
+   "20 min steady"
+  ],
+  "strength": [
+   "5 x 3-5, rest 2-3 min",
+   "10 min easy, as warm-up"
+  ]
+ },
+ "exercises": [
+  {
+   "id": "back_squat",
+   "name": {
+    "en": "Barbell back squat",
+    "ru": "Приседания со штангой",
+    "kk": "Штангамен отырып-тұру",
+    "zh": "杠铃深蹲"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 5
+   },
+   "muscles": [
+    "quads",
+    "glutes",
+    "core"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Bar on the upper back, sit down until the hips are below the knees, push up through the whole foot.",
+    "ru": "Штанга на верху спины, присядь ниже параллели и встань, давя всей стопой.",
+    "kk": "Штанга арқаның жоғарғы жағында, жамбас тізеден төмен түскенше отырып, бүкіл табанмен итеріп тұр.",
+    "zh": "杠铃放在上背部，蹲到髋部低于膝盖，全脚掌发力站起。"
+   },
+   "photo": "back_squat.webp"
+  },
+  {
+   "id": "goblet_squat",
+   "name": {
+    "en": "Goblet squat",
+    "ru": "Гоблет-присед с гантелью",
+    "kk": "Гантельмен гоблет-отырып-тұру",
+    "zh": "高脚杯深蹲"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 2
+   },
+   "muscles": [
+    "quads",
+    "glutes"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Hold one dumbbell at the chest, keep the chest up and squat deep between the knees.",
+    "ru": "Держи гантель у груди, спина прямая, приседай глубоко между коленями.",
+    "kk": "Бір гантельді кеуде тұсында ұста, арқа тік, тізелер арасына терең отыр.",
+    "zh": "双手在胸前握一个哑铃，挺胸，在两膝之间深蹲。"
+   },
+   "photo": "goblet_squat.webp"
+  },
+  {
+   "id": "romanian_deadlift",
+   "name": {
+    "en": "Romanian deadlift",
+    "ru": "Румынская тяга",
+    "kk": "Румын тартылысы",
+    "zh": "罗马尼亚硬拉"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 4
+   },
+   "muscles": [
+    "hamstrings",
+    "glutes",
+    "lower back"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Slightly bent knees, push the hips back and lower the weight along the legs with a flat back.",
+    "ru": "Колени чуть согнуты, отводи таз назад и опускай вес вдоль ног с ровной спиной.",
+    "kk": "Тізе сәл бүгілген, жамбасты артқа шығарып, салмақты аяқ бойымен түзу арқамен түсір.",
+    "zh": "膝盖微屈，髋部后推，背部挺直，让重量沿腿下放。"
+   },
+   "photo": "romanian_deadlift.webp"
+  },
+  {
+   "id": "deadlift",
+   "name": {
+    "en": "Deadlift",
+    "ru": "Становая тяга",
+    "kk": "Становой тартылыс",
+    "zh": "传统硬拉"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 5
+   },
+   "muscles": [
+    "lower back",
+    "glutes",
+    "hamstrings"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Bar over the middle of the foot, flat back, stand up by pushing the floor away.",
+    "ru": "Гриф над серединой стопы, спина ровная, вставай, отталкивая пол ногами.",
+    "kk": "Гриф табанның ортасында, арқа түзу, еденді аяқпен итеріп тұр.",
+    "zh": "杠铃位于脚掌中部上方，背部挺直，用腿蹬地站起。"
+   },
+   "photo": "deadlift.webp"
+  },
+  {
+   "id": "leg_press",
+   "name": {
+    "en": "Leg press",
+    "ru": "Жим ногами",
+    "kk": "Аяқпен жим",
+    "zh": "腿举"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 3
+   },
+   "muscles": [
+    "quads",
+    "glutes"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Feet shoulder-wide on the platform, lower until the knees reach 90 degrees, do not lock the knees.",
+    "ru": "Стопы на ширине плеч, опускай до 90 градусов в коленях, не выпрямляй колени до упора.",
+    "kk": "Табан иық енінде, тізе 90 градусқа дейін түсір, тізені соңына дейін түземе.",
+    "zh": "双脚与肩同宽踩在踏板上，下放至膝盖90度，不要锁死膝盖。"
+   },
+   "photo": "leg_press.webp"
+  },
+  {
+   "id": "walking_lunge",
+   "name": {
+    "en": "Walking lunges",
+    "ru": "Выпады в ходьбе",
+    "kk": "Жүріп алға адымдау (выпад)",
+    "zh": "行进弓步"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "quads",
+    "glutes"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Long step forward, back knee almost touches the floor, step through to the next lunge.",
+    "ru": "Широкий шаг вперёд, заднее колено почти касается пола, шагай в следующий выпад.",
+    "kk": "Алға кең қадам, артқы тізе еденге жақындайды, келесі қадамға өт.",
+    "zh": "向前跨大步，后膝几乎触地，接着迈出下一步。"
+   },
+   "photo": "walking_lunge.webp"
+  },
+  {
+   "id": "bulgarian_split_squat",
+   "name": {
+    "en": "Bulgarian split squat",
+    "ru": "Болгарские сплит-приседания",
+    "kk": "Болгар сплит-отырып-тұру",
+    "zh": "保加利亚分腿蹲"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 4
+   },
+   "muscles": [
+    "quads",
+    "glutes"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Back foot on a bench, go down on the front leg, keep the body upright.",
+    "ru": "Задняя нога на скамье, опускайся на передней ноге, корпус ровный.",
+    "kk": "Артқы аяқ орындықта, алдыңғы аяқпен төмен түс, денені тік ұста.",
+    "zh": "后脚放在凳上，用前腿下蹲，上身保持直立。"
+   },
+   "photo": "bulgarian_split_squat.webp"
+  },
+  {
+   "id": "hip_thrust",
+   "name": {
+    "en": "Hip thrust",
+    "ru": "Ягодичный мост со штангой",
+    "kk": "Штангамен жамбас көпірі",
+    "zh": "杠铃臀推"
+   },
+   "group": "legs",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 5,
+    "fit": 3,
+    "strength": 4
+   },
+   "muscles": [
+    "glutes",
+    "hamstrings"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Upper back on a bench, weight on the hips, lift the hips until the body is straight and squeeze.",
+    "ru": "Верх спины на скамье, вес на тазу, поднимай таз до прямой линии и сжимай ягодицы.",
+    "kk": "Арқаның жоғарысы орындықта, салмақ жамбаста, денені түзу сызыққа дейін көтеріп, бөксені қыс.",
+    "zh": "上背靠凳，重量放在髋部，抬髋至身体成一条直线并夹紧臀部。"
+   },
+   "photo": "hip_thrust.webp"
+  },
+  {
+   "id": "leg_extension",
+   "name": {
+    "en": "Leg extension",
+    "ru": "Разгибание ног в тренажёре",
+    "kk": "Тренажерде аяқты жазу",
+    "zh": "腿屈伸"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 2,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   },
+   "muscles": [
+    "quads"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Sit in the machine, straighten the legs slowly and lower with control.",
+    "ru": "Сядь в тренажёр, медленно выпрями ноги и подконтрольно опусти.",
+    "kk": "Тренажерге отыр, аяқты баяу түзеп, бақылаумен түсір.",
+    "zh": "坐在器械上，缓慢伸直双腿，再有控制地放下。"
+   },
+   "photo": "leg_extension.webp"
+  },
+  {
+   "id": "leg_curl",
+   "name": {
+    "en": "Lying leg curl",
+    "ru": "Сгибание ног лёжа",
+    "kk": "Жатып аяқты бүгу",
+    "zh": "俯卧腿弯举"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 2,
+    "muscle": 4,
+    "fit": 2,
+    "strength": 2
+   },
+   "muscles": [
+    "hamstrings"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Lie in the machine, bend the knees to bring the pad to the glutes, lower slowly.",
+    "ru": "Ляг в тренажёр, сгибай колени к ягодицам, медленно опускай.",
+    "kk": "Тренажерге жат, тізені бөксеге қарай бүк, баяу түсір.",
+    "zh": "俯卧在器械上，屈膝将垫子拉向臀部，缓慢放下。"
+   },
+   "photo": "leg_curl.webp"
+  },
+  {
+   "id": "calf_raise",
+   "name": {
+    "en": "Standing calf raise",
+    "ru": "Подъём на носки стоя",
+    "kk": "Тұрып аяқ ұшына көтерілу",
+    "zh": "站姿提踵"
+   },
+   "group": "legs",
+   "equipment": "machine",
+   "tier": {
+    "lose": 1,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   },
+   "muscles": [
+    "calves"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Rise on the toes as high as possible, pause, lower the heels below the step.",
+    "ru": "Поднимайся на носки как можно выше, пауза, опускай пятки ниже ступени.",
+    "kk": "Аяқ ұшына барынша жоғары көтеріл, кідір, өкшені баспалдақтан төмен түсір.",
+    "zh": "尽量踮起脚尖，停顿，再把脚跟放到台阶以下。"
+   },
+   "photo": "calf_raise.webp"
+  },
+  {
+   "id": "step_up",
+   "name": {
+    "en": "Step-ups",
+    "ru": "Зашагивания на тумбу",
+    "kk": "Тұғырға адымдау",
+    "zh": "负重登阶"
+   },
+   "group": "legs",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "quads",
+    "glutes"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Step onto a box with the whole foot and stand up using the front leg only.",
+    "ru": "Встань на тумбу всей стопой и поднимись за счёт передней ноги.",
+    "kk": "Тумбаға бүкіл табанмен басып, алдыңғы аяқпен ғана көтеріл.",
+    "zh": "整只脚踩上跳箱，只用前腿发力站起。"
+   },
+   "photo": "step_up.webp"
+  },
+  {
+   "id": "bench_press",
+   "name": {
+    "en": "Barbell bench press",
+    "ru": "Жим штанги лёжа",
+    "kk": "Жатып штанга жиму",
+    "zh": "杠铃卧推"
+   },
+   "group": "push",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 5
+   },
+   "muscles": [
+    "chest",
+    "triceps",
+    "shoulders"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Lie on the bench, lower the bar to the lower chest and press it up, feet on the floor.",
+    "ru": "Лёжа на скамье, опусти штангу к низу груди и выжми вверх, ноги на полу.",
+    "kk": "Орындықта жатып, штанганы кеуденің төменгі жағына түсіріп, жоғары итер, аяқ еденде.",
+    "zh": "躺在凳上，杠铃放到下胸部再推起，双脚踩地。"
+   },
+   "photo": "bench_press.webp"
+  },
+  {
+   "id": "incline_db_press",
+   "name": {
+    "en": "Incline dumbbell press",
+    "ru": "Жим гантелей на наклонной скамье",
+    "kk": "Көлбеу орындықта гантель жиму",
+    "zh": "上斜哑铃卧推"
+   },
+   "group": "push",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 5,
+    "fit": 3,
+    "strength": 3
+   },
+   "muscles": [
+    "chest",
+    "shoulders"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "On an incline bench press the dumbbells up and together, lower to the chest.",
+    "ru": "На наклонной скамье выжимай гантели вверх, опускай к груди.",
+    "kk": "Көлбеу орындықта гантельдерді жоғары итеріп, кеудеге түсір.",
+    "zh": "在上斜凳上将哑铃向上推起，再下放到胸部。"
+   },
+   "photo": "incline_db_press.webp"
+  },
+  {
+   "id": "overhead_press",
+   "name": {
+    "en": "Overhead press",
+    "ru": "Жим штанги стоя",
+    "kk": "Тұрып штанга жиму",
+    "zh": "站姿杠铃推举"
+   },
+   "group": "push",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 5
+   },
+   "muscles": [
+    "shoulders",
+    "triceps"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Standing, press the bar from the shoulders over the head, tight core, no leaning back.",
+    "ru": "Стоя, выжимай штангу от плеч над головой, пресс напряжён, не прогибайся.",
+    "kk": "Тұрып, штанганы иықтан бастан жоғары итер, іш бұлшықеті қатты, артқа иілме.",
+    "zh": "站姿将杠铃从肩部推过头顶，核心收紧，不要后仰。"
+   },
+   "photo": "overhead_press.webp"
+  },
+  {
+   "id": "db_shoulder_press",
+   "name": {
+    "en": "Seated dumbbell press",
+    "ru": "Жим гантелей сидя",
+    "kk": "Отырып гантель жиму",
+    "zh": "坐姿哑铃推举"
+   },
+   "group": "push",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 4
+   },
+   "muscles": [
+    "shoulders",
+    "triceps"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Seated, press the dumbbells over the head and lower them to ear level.",
+    "ru": "Сидя, выжимай гантели над головой и опускай до уровня ушей.",
+    "kk": "Отырып, гантельдерді бастан жоғары итеріп, құлақ деңгейіне түсір.",
+    "zh": "坐姿将哑铃推过头顶，再下放到耳朵高度。"
+   },
+   "photo": "db_shoulder_press.webp"
+  },
+  {
+   "id": "push_up",
+   "name": {
+    "en": "Push-ups",
+    "ru": "Отжимания от пола",
+    "kk": "Еденнен итерілу",
+    "zh": "俯卧撑"
+   },
+   "group": "push",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 2
+   },
+   "muscles": [
+    "chest",
+    "triceps",
+    "core"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Body in one line, lower the chest to the floor and push back up.",
+    "ru": "Тело в одну линию, опусти грудь к полу и оттолкнись вверх.",
+    "kk": "Дене бір сызықта, кеудені еденге түсіріп, қайта итеріл.",
+    "zh": "身体成一条直线，胸部下放接近地面再推起。"
+   },
+   "photo": "push_up.webp"
+  },
+  {
+   "id": "dips",
+   "name": {
+    "en": "Dips",
+    "ru": "Отжимания на брусьях",
+    "kk": "Брусьяда итерілу",
+    "zh": "双杠臂屈伸"
+   },
+   "group": "push",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 3,
+    "strength": 4
+   },
+   "muscles": [
+    "triceps",
+    "chest"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "On the bars, lower until the shoulders are at elbow level and push up.",
+    "ru": "На брусьях опускайся, пока плечи не будут на уровне локтей, и выжимай вверх.",
+    "kk": "Брусьяда иық шынтақ деңгейіне жеткенше түсіп, жоғары итеріл.",
+    "zh": "在双杠上下放到肩与肘同高，再撑起。"
+   },
+   "photo": "dips.webp"
+  },
+  {
+   "id": "lateral_raise",
+   "name": {
+    "en": "Lateral raise",
+    "ru": "Махи гантелями в стороны",
+    "kk": "Гантельді екі жаққа көтеру",
+    "zh": "哑铃侧平举"
+   },
+   "group": "push",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 1,
+    "muscle": 4,
+    "fit": 2,
+    "strength": 1
+   },
+   "muscles": [
+    "shoulders"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Raise the dumbbells to the sides up to shoulder height, elbows slightly bent.",
+    "ru": "Поднимай гантели в стороны до уровня плеч, локти чуть согнуты.",
+    "kk": "Гантельдерді иық деңгейіне дейін екі жаққа көтер, шынтақ сәл бүгілген.",
+    "zh": "微屈肘将哑铃向两侧举到肩高。"
+   },
+   "photo": "lateral_raise.webp"
+  },
+  {
+   "id": "triceps_pushdown",
+   "name": {
+    "en": "Triceps pushdown",
+    "ru": "Разгибание рук на блоке",
+    "kk": "Блокта қолды жазу",
+    "zh": "绳索下压"
+   },
+   "group": "push",
+   "equipment": "cable",
+   "tier": {
+    "lose": 1,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   },
+   "muscles": [
+    "triceps"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Elbows at the sides, push the cable handle down until the arms are straight.",
+    "ru": "Локти прижаты, разгибай руки, толкая рукоять блока вниз.",
+    "kk": "Шынтақ денеге қысулы, блок тұтқасын төмен итеріп, қолды түзе.",
+    "zh": "双肘贴身，向下压绳索把手直到手臂伸直。"
+   },
+   "photo": "triceps_pushdown.webp"
+  },
+  {
+   "id": "pull_up",
+   "name": {
+    "en": "Pull-ups",
+    "ru": "Подтягивания",
+    "kk": "Турникке тартылу",
+    "zh": "引体向上"
+   },
+   "group": "pull",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 5
+   },
+   "muscles": [
+    "back",
+    "biceps"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Hang on the bar, pull the chest up to the bar, lower slowly to straight arms.",
+    "ru": "Вис на перекладине, подтянись грудью к перекладине, медленно опустись.",
+    "kk": "Турникке асылып, кеудемен турникке тартыл, баяу түс.",
+    "zh": "悬挂在单杠上，将胸部拉向横杠，再缓慢下放。"
+   },
+   "photo": "pull_up.webp"
+  },
+  {
+   "id": "lat_pulldown",
+   "name": {
+    "en": "Lat pulldown",
+    "ru": "Тяга верхнего блока",
+    "kk": "Жоғарғы блокты тарту",
+    "zh": "高位下拉"
+   },
+   "group": "pull",
+   "equipment": "cable",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "back",
+    "biceps"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Pull the bar to the upper chest, elbows down and back, return slowly.",
+    "ru": "Тяни гриф к верху груди, локти вниз и назад, возвращай медленно.",
+    "kk": "Грифті кеуденің жоғарғы жағына тарт, шынтақ төмен және артқа, баяу қайтар.",
+    "zh": "将横杆拉到上胸部，肘部向下向后，缓慢回放。"
+   },
+   "photo": "lat_pulldown.webp"
+  },
+  {
+   "id": "barbell_row",
+   "name": {
+    "en": "Barbell row",
+    "ru": "Тяга штанги в наклоне",
+    "kk": "Еңкейіп штанга тарту",
+    "zh": "杠铃划船"
+   },
+   "group": "pull",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 5,
+    "fit": 4,
+    "strength": 4
+   },
+   "muscles": [
+    "back",
+    "biceps"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Lean forward with a flat back and row the bar to the belly.",
+    "ru": "Наклонись с ровной спиной и тяни штангу к животу.",
+    "kk": "Түзу арқамен еңкейіп, штанганы ішке қарай тарт.",
+    "zh": "背部挺直向前俯身，将杠铃拉向腹部。"
+   },
+   "photo": "barbell_row.webp"
+  },
+  {
+   "id": "db_row",
+   "name": {
+    "en": "One-arm dumbbell row",
+    "ru": "Тяга гантели одной рукой",
+    "kk": "Бір қолмен гантель тарту",
+    "zh": "单臂哑铃划船"
+   },
+   "group": "pull",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "back",
+    "biceps"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "One hand and knee on the bench, pull the dumbbell to the hip.",
+    "ru": "Рука и колено на скамье, тяни гантель к бедру.",
+    "kk": "Бір қол мен тізе орындықта, гантельді жамбасқа қарай тарт.",
+    "zh": "一手一膝撑在凳上，将哑铃拉向髋部。"
+   },
+   "photo": "db_row.webp"
+  },
+  {
+   "id": "seated_cable_row",
+   "name": {
+    "en": "Seated cable row",
+    "ru": "Горизонтальная тяга блока",
+    "kk": "Отырып блокты тарту",
+    "zh": "坐姿绳索划船"
+   },
+   "group": "pull",
+   "equipment": "cable",
+   "tier": {
+    "lose": 3,
+    "muscle": 4,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "back",
+    "biceps"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Sit tall, pull the handle to the belly and squeeze the shoulder blades.",
+    "ru": "Сядь ровно, тяни рукоять к животу и своди лопатки.",
+    "kk": "Тік отыр, тұтқаны ішке тартып, жауырынды жақында.",
+    "zh": "坐直，将把手拉向腹部并夹紧肩胛骨。"
+   },
+   "photo": "seated_cable_row.webp"
+  },
+  {
+   "id": "face_pull",
+   "name": {
+    "en": "Face pull",
+    "ru": "Тяга каната к лицу",
+    "kk": "Арқанды бетке тарту",
+    "zh": "绳索面拉"
+   },
+   "group": "pull",
+   "equipment": "cable",
+   "tier": {
+    "lose": 2,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 2
+   },
+   "muscles": [
+    "shoulders",
+    "back"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Pull the rope to the face with elbows high, healthy shoulders.",
+    "ru": "Тяни канат к лицу с высоко поднятыми локтями, для здоровых плеч.",
+    "kk": "Арқанды шынтақты жоғары ұстап бетке тарт, иық денсаулығы үшін.",
+    "zh": "高肘将绳索拉向面部，有助于肩部健康。"
+   },
+   "photo": "face_pull.webp"
+  },
+  {
+   "id": "biceps_curl",
+   "name": {
+    "en": "Dumbbell biceps curl",
+    "ru": "Сгибание рук с гантелями",
+    "kk": "Гантельмен қолды бүгу",
+    "zh": "哑铃弯举"
+   },
+   "group": "pull",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 1,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   },
+   "muscles": [
+    "biceps"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Elbows still, curl the dumbbells up and lower slowly.",
+    "ru": "Локти неподвижны, сгибай руки с гантелями и медленно опускай.",
+    "kk": "Шынтақ қозғалмайды, гантельдерді бүгіп көтеріп, баяу түсір.",
+    "zh": "肘部固定，弯举哑铃，再缓慢放下。"
+   },
+   "photo": "biceps_curl.webp"
+  },
+  {
+   "id": "plank",
+   "name": {
+    "en": "Plank",
+    "ru": "Планка",
+    "kk": "Планка",
+    "zh": "平板支撑"
+   },
+   "group": "core",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 2,
+    "muscle": 2,
+    "fit": 5,
+    "strength": 3
+   },
+   "muscles": [
+    "core"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Forearms on the floor, body straight from head to heels, hold.",
+    "ru": "Предплечья на полу, тело прямое от головы до пяток, держи.",
+    "kk": "Білек еденде, дене бастан өкшеге дейін түзу, ұстап тұр.",
+    "zh": "前臂撑地，身体从头到脚跟成直线，保持。"
+   },
+   "photo": "plank.webp"
+  },
+  {
+   "id": "hanging_leg_raise",
+   "name": {
+    "en": "Hanging leg raise",
+    "ru": "Подъём ног в висе",
+    "kk": "Ілініп тұрып аяқ көтеру",
+    "zh": "悬垂举腿"
+   },
+   "group": "core",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 3,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "core"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Hang on the bar and raise the legs without swinging.",
+    "ru": "Повисни на перекладине и поднимай ноги без раскачки.",
+    "kk": "Турникке асылып, теңселмей аяқты көтер.",
+    "zh": "悬挂在单杠上，不借力摆动地抬腿。"
+   },
+   "photo": "hanging_leg_raise.webp"
+  },
+  {
+   "id": "dead_bug",
+   "name": {
+    "en": "Dead bug",
+    "ru": "Мёртвый жук",
+    "kk": "«Өлі қоңыз» жаттығуы",
+    "zh": "死虫式"
+   },
+   "group": "core",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 2,
+    "muscle": 1,
+    "fit": 5,
+    "strength": 2
+   },
+   "muscles": [
+    "core"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "On the back, lower the opposite arm and leg slowly, lower back pressed to the floor.",
+    "ru": "Лёжа на спине, медленно опускай противоположные руку и ногу, поясница прижата.",
+    "kk": "Шалқаңнан жатып, қарама-қарсы қол мен аяқты баяу түсір, бел еденге қысулы.",
+    "zh": "仰卧，缓慢放下对侧手脚，下背紧贴地面。"
+   },
+   "photo": "dead_bug.webp"
+  },
+  {
+   "id": "cable_crunch",
+   "name": {
+    "en": "Cable crunch",
+    "ru": "Скручивания на блоке",
+    "kk": "Блокта бүгілу",
+    "zh": "绳索卷腹"
+   },
+   "group": "core",
+   "equipment": "cable",
+   "tier": {
+    "lose": 2,
+    "muscle": 3,
+    "fit": 2,
+    "strength": 1
+   },
+   "muscles": [
+    "core"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Kneel at the cable, round the back and pull the elbows to the knees.",
+    "ru": "На коленях у блока, скругляй спину и тяни локти к коленям.",
+    "kk": "Блок алдында тізерлеп, арқаны дөңестеп, шынтақты тізеге тарт.",
+    "zh": "跪在拉力器前，卷腹将肘部拉向膝盖。"
+   },
+   "photo": "cable_crunch.webp"
+  },
+  {
+   "id": "pallof_press",
+   "name": {
+    "en": "Pallof press",
+    "ru": "Жим Паллофа",
+    "kk": "Паллоф жимы",
+    "zh": "抗旋转推举"
+   },
+   "group": "core",
+   "equipment": "cable",
+   "tier": {
+    "lose": 2,
+    "muscle": 2,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "core"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Stand side to the cable, press the handle forward and do not let the body turn.",
+    "ru": "Встань боком к блоку, выжимай рукоять вперёд и не давай корпусу повернуться.",
+    "kk": "Блокқа бүйірмен тұрып, тұтқаны алға итер, дененің бұрылуына жол берме.",
+    "zh": "侧对拉力器，将把手向前推出，不让身体转动。"
+   },
+   "photo": "pallof_press.webp"
+  },
+  {
+   "id": "hiit_bike",
+   "name": {
+    "en": "Air bike intervals",
+    "ru": "Интервалы на велотренажёре",
+    "kk": "Велотренажердегі интервалдар",
+    "zh": "风扇单车间歇"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 5,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   },
+   "muscles": [
+    "full body",
+    "quads"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Air bike: 30 seconds as fast as you can, 60 seconds easy, repeat.",
+    "ru": "Аэробайк: 30 секунд на максимуме, 60 секунд легко, повторяй.",
+    "kk": "Аэробайк: 30 секунд барынша жылдам, 60 секунд жеңіл, қайтала.",
+    "zh": "风阻单车：全力30秒，轻松60秒，循环。"
+   },
+   "photo": "hiit_bike.webp"
+  },
+  {
+   "id": "rowing_machine",
+   "name": {
+    "en": "Rowing machine",
+    "ru": "Гребной тренажёр",
+    "kk": "Есу тренажері",
+    "zh": "划船机"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 5,
+    "muscle": 2,
+    "fit": 5,
+    "strength": 2
+   },
+   "muscles": [
+    "back",
+    "quads",
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Push with the legs first, then pull the handle to the ribs, return in reverse order.",
+    "ru": "Сначала толчок ногами, потом тяни рукоять к рёбрам, возвращайся в обратном порядке.",
+    "kk": "Алдымен аяқпен итер, содан тұтқаны қабырғаға тарт, кері ретпен қайт.",
+    "zh": "先用腿蹬，再把把手拉向肋部，按相反顺序回位。"
+   },
+   "photo": "rowing_machine.webp"
+  },
+  {
+   "id": "incline_walk",
+   "name": {
+    "en": "Incline treadmill walk",
+    "ru": "Ходьба в горку на дорожке",
+    "kk": "Жолақта еңіске қарай жүру",
+    "zh": "跑步机坡度快走"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 4,
+    "muscle": 1,
+    "fit": 5,
+    "strength": 1
+   },
+   "muscles": [
+    "legs",
+    "glutes"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Treadmill on a high incline, steady fast walk without holding the rails.",
+    "ru": "Беговая дорожка с большим наклоном, быстрый ровный шаг без поручней.",
+    "kk": "Жүгіру жолы үлкен көлбеуде, тұтқаны ұстамай жылдам бір қалыпты жүр.",
+    "zh": "跑步机调高坡度，不扶扶手匀速快走。"
+   },
+   "photo": "incline_walk.webp"
+  },
+  {
+   "id": "jump_rope",
+   "name": {
+    "en": "Jump rope",
+    "ru": "Скакалка",
+    "kk": "Секіртпе",
+    "zh": "跳绳"
+   },
+   "group": "cardio",
+   "equipment": "other",
+   "tier": {
+    "lose": 5,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   },
+   "muscles": [
+    "calves",
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Small quick jumps on the toes, turn the rope with the wrists.",
+    "ru": "Мелкие быстрые прыжки на носках, крути скакалку запястьями.",
+    "kk": "Аяқ ұшымен ұсақ жылдам секір, арқанды білекпен айналдыр.",
+    "zh": "用前脚掌小幅快速跳，用手腕摇绳。"
+   },
+   "photo": "jump_rope.webp"
+  },
+  {
+   "id": "burpees",
+   "name": {
+    "en": "Burpees",
+    "ru": "Бёрпи",
+    "kk": "Бёрпи",
+    "zh": "波比跳"
+   },
+   "group": "cardio",
+   "equipment": "bodyweight",
+   "tier": {
+    "lose": 5,
+    "muscle": 2,
+    "fit": 4,
+    "strength": 1
+   },
+   "muscles": [
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Squat, jump the feet back to a plank, back to a squat and jump up.",
+    "ru": "Присед, прыжком в планку, обратно в присед и прыжок вверх.",
+    "kk": "Отыру, секіріп планкаға, қайта отыру және жоғары секіру.",
+    "zh": "下蹲，双脚后跳成平板，再收回下蹲并向上跳。"
+   },
+   "photo": "burpees.webp"
+  },
+  {
+   "id": "running",
+   "name": {
+    "en": "Running",
+    "ru": "Бег",
+    "kk": "Жүгіру",
+    "zh": "跑步"
+   },
+   "group": "cardio",
+   "equipment": "other",
+   "tier": {
+    "lose": 5,
+    "muscle": 1,
+    "fit": 5,
+    "strength": 1
+   },
+   "muscles": [
+    "legs",
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Easy steady running, you can still talk.",
+    "ru": "Лёгкий ровный бег, при котором ещё можно говорить.",
+    "kk": "Сөйлей алатындай жеңіл бір қалыпты жүгіру.",
+    "zh": "轻松匀速跑，仍能说话的强度。"
+   },
+   "photo": "running.webp"
+  },
+  {
+   "id": "stair_climber",
+   "name": {
+    "en": "Stair climber",
+    "ru": "Тренажёр-лестница",
+    "kk": "Баспалдақ тренажері",
+    "zh": "爬楼机"
+   },
+   "group": "cardio",
+   "equipment": "machine",
+   "tier": {
+    "lose": 4,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   },
+   "muscles": [
+    "legs",
+    "glutes"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Steady climbing, upright body, do not lean on the rails.",
+    "ru": "Ровный подъём, корпус прямой, не опирайся на поручни.",
+    "kk": "Бір қалыпты көтерілу, дене тік, тұтқаға сүйенбе.",
+    "zh": "匀速攀爬，上身直立，不要倚靠扶手。"
+   },
+   "photo": "stair_climber.webp"
+  },
+  {
+   "id": "kettlebell_swing",
+   "name": {
+    "en": "Kettlebell swing",
+    "ru": "Махи гирей",
+    "kk": "Гір сермеу",
+    "zh": "壶铃摆荡"
+   },
+   "group": "full",
+   "equipment": "kettlebell",
+   "tier": {
+    "lose": 5,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 3
+   },
+   "muscles": [
+    "glutes",
+    "hamstrings",
+    "full body"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Hinge at the hips and swing the kettlebell to chest height with a hip snap.",
+    "ru": "Наклон за счёт таза и мах гирей до уровня груди резким разгибанием таза.",
+    "kk": "Жамбаспен еңкейіп, жамбасты жылдам түзеп, гірді кеуде деңгейіне сілте.",
+    "zh": "以髋为轴俯身，通过髋部爆发力把壶铃摆到胸高。"
+   },
+   "photo": "kettlebell_swing.webp"
+  },
+  {
+   "id": "thruster",
+   "name": {
+    "en": "Thrusters",
+    "ru": "Трастеры",
+    "kk": "Трастер",
+    "zh": "杠铃火箭推"
+   },
+   "group": "full",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 5,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "legs",
+    "shoulders",
+    "full body"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Front squat and press the weight over the head in one movement.",
+    "ru": "Фронтальный присед и жим над головой одним движением.",
+    "kk": "Алдыңғы отыру мен бас үстіне итеру бір қозғалыста.",
+    "zh": "前蹲后一气呵成把重量推过头顶。"
+   },
+   "photo": "thruster.webp"
+  },
+  {
+   "id": "farmer_walk",
+   "name": {
+    "en": "Farmer's walk",
+    "ru": "Прогулка фермера",
+    "kk": "Фермер жүрісі",
+    "zh": "农夫行走"
+   },
+   "group": "full",
+   "equipment": "dumbbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 5,
+    "strength": 4
+   },
+   "muscles": [
+    "forearms",
+    "core",
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Heavy dumbbells in the hands, walk tall with short quick steps.",
+    "ru": "Тяжёлые гантели в руках, иди прямо короткими быстрыми шагами.",
+    "kk": "Қолда ауыр гантель, тік қысқа жылдам қадаммен жүр.",
+    "zh": "双手提重哑铃，挺直身体小步快走。"
+   },
+   "photo": "farmer_walk.webp"
+  },
+  {
+   "id": "clean_and_press",
+   "name": {
+    "en": "Clean and press",
+    "ru": "Взятие на грудь и жим",
+    "kk": "Кеудеге алып жоғары жиму",
+    "zh": "高翻推举"
+   },
+   "group": "full",
+   "equipment": "barbell",
+   "tier": {
+    "lose": 4,
+    "muscle": 3,
+    "fit": 3,
+    "strength": 4
+   },
+   "muscles": [
+    "full body",
+    "shoulders"
+   ],
+   "level": "intermediate",
+   "desc": {
+    "en": "Lift the weight to the shoulders in one move, then press it over the head.",
+    "ru": "Подними вес на плечи одним движением, затем выжми над головой.",
+    "kk": "Салмақты бір қозғалыспен иыққа көтеріп, бас үстіне итер.",
+    "zh": "一次把重量提到肩部，再推过头顶。"
+   },
+   "photo": "clean_and_press.webp"
+  },
+  {
+   "id": "sled_push",
+   "name": {
+    "en": "Sled push",
+    "ru": "Толкание саней",
+    "kk": "Шананы итеру",
+    "zh": "推雪橇"
+   },
+   "group": "full",
+   "equipment": "other",
+   "tier": {
+    "lose": 5,
+    "muscle": 3,
+    "fit": 4,
+    "strength": 3
+   },
+   "muscles": [
+    "legs",
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Low body angle, push the sled with short powerful steps.",
+    "ru": "Корпус низко, толкай сани короткими мощными шагами.",
+    "kk": "Дене төмен, шанаты қысқа күшті қадаммен итер.",
+    "zh": "身体前倾放低，用短促有力的步伐推雪橇。"
+   },
+   "photo": "sled_push.webp"
+  },
+  {
+   "id": "battle_ropes",
+   "name": {
+    "en": "Battle ropes",
+    "ru": "Канаты",
+    "kk": "Арқан толқыны",
+    "zh": "战绳"
+   },
+   "group": "full",
+   "equipment": "other",
+   "tier": {
+    "lose": 4,
+    "muscle": 1,
+    "fit": 4,
+    "strength": 1
+   },
+   "muscles": [
+    "shoulders",
+    "full body"
+   ],
+   "level": "beginner",
+   "desc": {
+    "en": "Half squat, make fast waves with both ropes, 30 seconds on, 30 off.",
+    "ru": "Полуприсед, быстрые волны канатами, 30 секунд работа, 30 отдых.",
+    "kk": "Жартылай отырып, арқанмен жылдам толқын жаса, 30 секунд жұмыс, 30 демалыс.",
+    "zh": "半蹲，双手快速甩绳成波浪，30秒做30秒休。"
+   },
+   "photo": "battle_ropes.webp"
+  }
+ ],
+ "photos": "Photos: free-exercise-db (github.com/yuhonas/free-exercise-db), public domain (Unlicense)"
+}

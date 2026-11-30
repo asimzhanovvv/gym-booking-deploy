@@ -1,0 +1,29 @@
+{% extends "booking/base.html" %}{% load gym_tags %}{% block title %}My pass · QUAT gym{% endblock %}
+{% block content %}<div class="passscreen" style="position:relative">
+<a class="iconbtn close" href="{% url 'home' %}" aria-label="Close"><svg width="22" height="22" aria-hidden="true"><use href="#i-x"/></svg></a>
+<span class="tag">My pass</span>
+<h1>Scan at the turnstile or the front desk</h1>
+<p class="mute" style="max-width:460px">Hold the QR code in front of the camera. One visit is counted per day: leave and come back freely.</p>
+<div class="passcard">
+<div class="between"><span class="tag">QUAT gym · member</span><span class="tag">{% if membership %}{{ membership.plan.name }}{% elif pending %}waiting for payment{% else %}no membership{% endif %}</span></div>
+<div class="num" style="font-size:30px;text-transform:uppercase">{{ user.get_full_name|default:user.username }}</div>
+<div class="qrbox">{% qrcode profile %}</div>
+<div class="code">{{ profile.code }}</div></div>
+{% if in_today %}<p><span class="pill on">In the gym today</span> <span class="mute">Today is already counted. Come and go freely.</span></p>{% endif %}
+
+<div style="width:100%;max-width:640px" class="stack">
+{% if membership %}<div class="grid g3" style="text-align:left">
+<div class="kpi"><span class="tag">Valid until</span><div class="num" style="font-size:30px">{{ membership.end_date|date:"d.m.Y" }}</div><span class="mute">{{ days_left }} days left</span></div>
+<div class="kpi"><span class="tag">Visits left</span><div class="num">{% if left is None %}∞{% else %}{{ left }}{% endif %}</div><span class="mute">{% if left is None %}unlimited plan{% else %}of {{ membership.plan.visits_limit }}{% endif %}</span></div>
+<div class="kpi"><span class="tag">Streak</span><div class="num">{{ game.streak }}<svg class="flame" aria-hidden="true" style="color:#FF6A3D;font-size:.7em"><use href="#i-flame"/></svg></div><span class="mute">this week {{ game.week_done }}/{{ game.week_goal }}</span></div></div>
+{% elif pending %}<div class="card hot" style="text-align:left"><span class="tag">Waiting for cash payment</span><h2 class="h2">{{ pending.plan.name }} · {{ pending.plan.price|floatformat:0 }} ₸</h2>
+<p>Show the QR code at the front desk. After the payment the membership becomes active at once.</p>
+<a class="btn light" style="align-self:flex-start" href="{% url 'checkout' pending.plan.id %}">Pay online instead</a></div>
+{% else %}<div class="card dash" style="text-align:left"><span class="tag">Membership</span><h2 class="h2">No active membership</h2><p class="mute">The QR code works after you choose a plan.</p>
+<a class="btn" style="align-self:flex-start" href="{% url 'plans' %}">Choose a plan</a></div>{% endif %}
+<form method="post" action="{% url 'reissue_pass' %}" class="center" style="justify-content:center">{% csrf_token %}
+<span class="mute" style="font-size:14px">Lost the phone or shared a screenshot?</span><button class="btn ghost sm">New QR code</button></form>
+<div class="stack gap8" style="text-align:left"><span class="tag">Last gym visits</span>
+<div class="list">{% for v in visits %}<div class="between"><span>{{ v.day|date:"l, d.m.Y" }}</span><span class="mono mute">{{ v.checked_at|date:"H:i" }}</span></div>
+{% empty %}<p class="mute">No visits yet. Your first scan at the front desk appears here.</p>{% endfor %}</div></div>
+</div></div>{% endblock %}

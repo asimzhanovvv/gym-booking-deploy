@@ -1,0 +1,27 @@
+{% extends "booking/base.html" %}{% block title %}{{ s.class_name }} · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<a class="tag" href="{% url 'classes' %}">← All classes</a>
+<div class="between" style="align-items:flex-end"><div class="stack gap8"><span class="tag">{{ s.start_time|date:"l, d.m.Y · H:i" }}</span><h1 class="display mid">{{ s.class_name }}</h1>
+<span class="mute">{{ s.trainers_label }}{% if s.room %} · {{ s.room }}{% endif %}</span></div>
+{% if s.status == "cancelled" %}<span class="pill">cancelled</span>{% endif %}</div>
+{% if s.status == "cancelled" and s.cancel_reason %}<p class="mute">{{ s.cancel_reason }}</p>{% endif %}
+
+<div class="split">
+<section class="grow stack">
+<h2 class="h2">Booked</h2>
+<div class="list">{% for b in people %}<div class="between"><strong>{{ b.user.get_full_name|default:b.user.username }}</strong><span class="pill {% if b.status == 'attended' %}on{% endif %}">{{ b.status }}</span></div>
+{% empty %}<p class="mute">Nobody booked yet</p>{% endfor %}</div>
+{% if queue %}<h2 class="h2">Waiting list</h2>
+<div class="list">{% for e in queue %}<div class="between"><span>{{ forloop.counter }}. {{ e.user.get_full_name|default:e.user.username }}</span><span class="mono mute">{{ e.created_at|date:"d.m H:i" }}</span></div>{% endfor %}</div>{% endif %}
+</section>
+
+<div class="side stack">
+{% if editable %}<form method="post" class="form card">{% csrf_token %}<h2 class="h2">Edit class</h2>
+{% include "booking/_class_form.html" %}
+<button class="btn wide">Save changes</button>
+<p class="mute" style="font-size:14px">If the trainer or the time changes, the booked members get a notification. More places = the waiting list gets them.</p></form>
+{% if not started %}<form method="post" class="form card dash">{% csrf_token %}<input type="hidden" name="action" value="cancel"><span class="tag">Cancel the class</span>
+<label>Reason for the members<input name="reason" maxlength="120" placeholder="The trainer is ill"></label>
+<button class="btn ghost wide">Cancel class</button>
+<p class="mute" style="font-size:14px">Bookings are cancelled, the waiting list is closed, everybody gets a notification.</p></form>{% endif %}
+{% else %}<div class="card dash"><p class="mute">{% if s.status == "cancelled" %}This class is cancelled.{% else %}This class is over and cannot be changed.{% endif %}</p></div>{% endif %}
+</div></div></div>{% endblock %}
