@@ -1,118 +1,85 @@
-# QUAT gym · деплой на PythonAnywhere (для друга и его ИИ-агента)
+# QUAT gym · деплой на PythonAnywhere
 
-Это **теневой репозиторий только для деплоя** (`gym-booking-deploy`). Основной репозиторий команды с историей коммитов — `gym-booking-system`, там коммиты по шагам. Сюда Радмир кладёт готовую версию, сервер берёт код отсюда.
+Сайт: **https://quatgym.pythonanywhere.com** (аккаунт PythonAnywhere `quatgym`, бесплатный).
+Код на сервер берётся из этого репозитория (`asimzhanovvv/gym-booking-deploy`, публичный, без секретов).
+Основной репозиторий команды с коммитами по шагам: `gym-booking-system`.
 
-Сайт: `https://YOURNAME.pythonanywhere.com` (YOURNAME = логин на PythonAnywhere).
-Стек: Django 6 + SQLite, без отдельной базы. Нужен **Python 3.12 или 3.13**.
+Стек: Django 6 + SQLite, Python 3.12.
 
 ---
-## 0. Правила про секреты (обязательно)
+## Как устроено на сервере (уже настроено 30.11.2026)
+| Что | Где |
+|---|---|
+| Код | `~/gym-booking-deploy` (git clone по HTTPS) |
+| Секреты и настройки | `~/gym-booking-deploy/.env` (в git его нет) |
+| База | `~/gym-booking-deploy/db.sqlite3` (в git её нет) |
+| Virtualenv | `~/.virtualenvs/gym_env` (ссылка `~/.virtualenvs/gym` ведёт туда же) |
+| WSGI | `/var/www/quatgym_pythonanywhere_com_wsgi.py`, указывает на `~/gym-booking-deploy` |
+| Статика | вкладка Web -> Static files: `/static/` -> `/home/quatgym/gym-booking-deploy/staticfiles` |
+| Старая версия (неделя 13) | `~/gym-booking-system` и архив `~/backup-week13-2026-11-30.tgz` |
+
+Бесплатный аккаунт ходит в интернет только по HTTP(S) через allowlist: GitHub по SSH **не работает**, поэтому репозиторий публичный и клонируется по `https://`. `openrouter.ai` в allowlist есть.
+
+---
+## 0. Секреты
 | Секрет | Где хранится | Где НЕ должен быть |
 |---|---|---|
-| `DJANGO_SECRET_KEY` | только в `~/gym-booking-deploy/.env` на сервере (создаётся скриптом сам) | GitHub, чаты, скриншоты. **Не менять после запуска**: от него зависят входы и подписи QR-пропусков |
-| `OPENROUTER_API_KEY` (ИИ-тренер) | только в `.env` на сервере. Радмир передаёт его лично (Telegram), не в репозиторий | GitHub, issues, коммиты, логи ИИ-агента |
-| Пароль админа сайта | меняется сразу после первого запуска (шаг 5) | этот файл |
-| Доступ к приватному репо | deploy key (SSH-ключ сервера, только чтение), шаг 1 | личный пароль GitHub на сервере |
-| База `db.sqlite3` | только на сервере, в `.gitignore` | GitHub |
+| `DJANGO_SECRET_KEY` | только `.env` на сервере | GitHub, чаты, скриншоты. **Не менять**: от него зависят входы и подписи QR-пропусков |
+| `OPENROUTER_API_KEY` | только `.env` на сервере, вписывает владелец ключа сам | GitHub, коммиты, чат с ИИ-агентом |
+| Пароль аккаунта PythonAnywhere | у владельца аккаунта | этот файл, чаты |
+| `db.sqlite3` | только сервер | GitHub |
 
-`.env` и `db.sqlite3` уже в `.gitignore`. Перед любым `git add` проверяй `git status`: этих файлов там быть не должно. Права на файл: `chmod 600 .env`.
+Перед любым `git add` проверять `git status`: `.env` и `db.sqlite3` там быть не должно (они в `.gitignore`).
 
----
-## 1. Доступ сервера к GitHub (репозиторий приватный)
-В **Bash console** на PythonAnywhere:
-```bash
-ssh-keygen -t ed25519 -C "pythonanywhere-gym" -f ~/.ssh/gym_deploy -N ""
-cat ~/.ssh/gym_deploy.pub
-cat >> ~/.ssh/config <<'CFG'
-Host github.com
-  IdentityFile ~/.ssh/gym_deploy
-  IdentitiesOnly yes
-CFG
-```
-Скопировать строку `ssh-ed25519 ...` -> GitHub -> репозиторий `gym-booking-deploy` -> Settings -> Deploy keys -> Add deploy key -> вставить, **Allow write access НЕ ставить** -> Add.
-(Добавить ключ может только владелец репо, Радмир. Если ты не владелец, скинь ему публичный ключ: он не секретный. Приватный файл `~/.ssh/gym_deploy` никому не отправлять.)
-
-## 2. Скачать код
-```bash
-cd ~
-git clone git@github.com:asimzhanovvv/gym-booking-deploy.git gym-booking-deploy
-```
-Если спросит `Are you sure you want to continue connecting` -> `yes`.
-
-## 3. Установка одной командой
-```bash
-bash ~/gym-booking-deploy/pythonanywhere/first_setup.sh
-```
-Скрипт: создаёт virtualenv `~/.virtualenvs/gym`, ставит зависимости, создаёт `.env` с новым секретным ключом и твоим логином, делает миграции, собирает статику, заливает тестовые данные.
-Потом вписать ключ ИИ:
-```bash
-nano ~/gym-booking-deploy/.env      # строка OPENROUTER_API_KEY=... (ключ от Радмира), Ctrl+O, Enter, Ctrl+X
-```
-
-## 4. Веб-приложение (вкладка Web)
-1. **Add a new web app** -> Next -> **Manual configuration** (не "Django"!) -> **Python 3.13** (или 3.12, как у virtualenv).
-2. **Virtualenv**: `/home/YOURNAME/.virtualenvs/gym`
-3. **Code**: Source code `/home/YOURNAME/gym-booking-deploy`, Working directory тот же.
-4. **WSGI configuration file** (ссылка на `/var/www/YOURNAME_pythonanywhere_com_wsgi.py`): удалить всё, вставить содержимое `pythonanywhere/wsgi.py` из репо, заменить `YOURNAME`, Save.
-5. **Static files**: URL `/static/` -> Directory `/home/YOURNAME/gym-booking-deploy/staticfiles`
-6. **Security**: включить **Force HTTPS** (камера для QR работает только по https).
-7. Зелёная кнопка **Reload**. Открыть сайт.
-
-## 5. Сразу после первого запуска
-```bash
-cd ~/gym-booking-deploy && ~/.virtualenvs/gym/bin/python manage.py changepassword admin
-```
-Тестовые аккаунты (`member1@gym.kz`, `gate@gym.kz` и др., пароль `gym12345`) открытые: это демо для преподавателя. Для настоящих клиентов их не использовать.
-
-## 6. Обновление (каждый раз, когда Радмир запушил новую версию)
+## 1. Обновить сайт (каждый раз после push в этот репо)
+Bash console на PythonAnywhere:
 ```bash
 bash ~/gym-booking-deploy/pythonanywhere/update.sh
 ```
 Делает: `git pull`, зависимости, миграции, статику, перезапуск сайта. База и `.env` не трогаются.
-Сбросить демо-данные (СТИРАЕТ всё в базе): `cd ~/gym-booking-deploy && ~/.virtualenvs/gym/bin/python manage.py seed`, затем снова шаг 5.
 
-## 7. Задача по расписанию (вкладка Tasks, по желанию)
-Daily task, время любое: `/home/YOURNAME/.virtualenvs/gym/bin/python /home/YOURNAME/gym-booking-deploy/manage.py close_classes`
-(закрывает прошедшие занятия: пришёл / не пришёл. Это же делается само при открытии страниц тренера и отчётов.)
+## 2. Вписать или сменить ключ OpenRouter
+Files -> `/home/quatgym/gym-booking-deploy/.env` -> строка `OPENROUTER_API_KEY=` -> ключ сразу после `=` -> Save. Затем Web -> **Reload**.
 
-## 8. Проверка
+## 3. Раз в месяц
+Web -> **Run until 1 month from today**, иначе бесплатный сайт отключат.
+
+## 4. Проверка
 | Что | Как |
 |---|---|
-| Сайт открывается | главная, вход `member1@gym.kz` / `gym12345` |
+| Сайт | главная и вход открываются |
 | QR | Пропуск -> QR-код |
-| Камера | `reception@gym.kz` -> Ресепшн -> "Сканировать камерой" (нужен https) |
-| Турникет | `gate@gym.kz` на планшете |
-| ИИ | `member1` -> Тренировки -> Личная · AI -> "Переделать с ИИ" -> пометка "Составил QUAT Coach" |
+| Камера | Ресепшн -> "Сканировать камерой" (только по https) |
+| ИИ | Тренировки -> Личная · AI -> "Переделать с ИИ" -> пометка "Составил QUAT Coach" |
 | Ошибки | Web -> **Error log** и **Server log** |
 
-## 9. Частые проблемы
-| Симптом | Причина / решение |
+## 5. Частые проблемы
+| Симптом | Решение |
 |---|---|
-| `DisallowedHost` | в `.env` неверный `DJANGO_ALLOWED_HOSTS`, должен быть `YOURNAME.pythonanywhere.com`. Reload |
-| CSRF 403 при входе | `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOURNAME.pythonanywhere.com` (с https). Reload |
-| Нет стилей | шаг 4.5 (Static files) + `collectstatic`, путь `staticfiles` |
-| `SyntaxError` / Django не ставится | virtualenv на Python < 3.12. Удалить `~/.virtualenvs/gym`, Account -> System image -> новейший, снова шаг 3 |
-| ИИ: "AI is not available now" | нет ключа в `.env` или он неверный; `openrouter.ai` есть в allowlist бесплатного аккаунта. После правки `.env` нажать Reload |
-| `Permission denied (publickey)` при git | шаг 1: deploy key не добавлен или `~/.ssh/config` не создан |
-| Камера не включается | сайт открыт по http: включить Force HTTPS |
+| После обновления вид "разъехался" (огромные иконки, нет стилей) | браузер держит старый CSS: Ctrl+F5. Чтобы этого не было у других, при каждом изменении css/js поднимать `VERSION` в `booking/static/booking/sw.js` (`quat-v12` -> `quat-v13`): ссылки на файлы получают новый `?v=` |
+| `DisallowedHost` / CSRF 403 | в `.env`: `DJANGO_ALLOWED_HOSTS=quatgym.pythonanywhere.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://quatgym.pythonanywhere.com`, Reload |
+| Нет стилей вообще | Static files путь из таблицы выше + `collectstatic` (делает `update.sh`) |
+| ИИ: "AI is not available now" | нет или неверный ключ в `.env`, после правки Reload |
+| Камера не включается | сайт открыт по http: Web -> Force HTTPS |
+| `git pull` ругается на локальные изменения | файлы на сервере руками не править; `git status`, затем `git checkout -- <файл>` |
+
+## 6. Откат на неделю 13 (если всё сломалось)
+В WSGI-файле заменить путь на `/home/quatgym/gym-booking-system`, в Static files на `/home/quatgym/gym-booking-system/staticfiles`, Reload. Новая база (с миграциями 0011-0015) остаётся в `~/gym-booking-deploy`.
+
+## 7. Установка на новый аккаунт с нуля
+```bash
+cd ~ && git clone https://github.com/asimzhanovvv/gym-booking-deploy.git
+bash ~/gym-booking-deploy/pythonanywhere/first_setup.sh
+```
+Скрипт создаёт `~/.virtualenvs/gym`, `.env` с новым секретом, миграции, статику, тестовые данные. Потом вкладка Web: Manual configuration, Python 3.12/3.13, virtualenv `~/.virtualenvs/gym`, WSGI из `pythonanywhere/wsgi.py` (заменить `YOURNAME`), Static files как выше, Force HTTPS, Reload. Сразу сменить пароль админа: `~/.virtualenvs/gym/bin/python ~/gym-booking-deploy/manage.py changepassword admin`.
 
 ---
-## Для ИИ-агента (Claude / Cursor / др.), который помогает с деплоем
-Выполняй шаги 1-8 по порядку. Ограничения:
-1. **Никогда** не коммить и не выводить в ответ содержимое `.env`, `~/.ssh/gym_deploy`, `db.sqlite3`. Ключ OpenRouter не запрашивай в чате и не вставляй в файлы репозитория: пользователь вписывает его сам через `nano`.
-2. Не меняй `DJANGO_SECRET_KEY` в существующем `.env`.
-3. Код приложения в этом репо не правь: исправления делает Радмир в основном репо, сюда приходит готовая версия. Если нужна правка для сервера, опиши её пользователю.
-4. `manage.py seed` стирает базу: запускай только при первой установке или по явной просьбе.
-5. Команды выполняй в Bash console PythonAnywhere; настройки вкладки Web (Manual configuration, virtualenv, static, Force HTTPS, Reload) делаются в браузере.
-6. После любой правки `.env` или кода: Reload веб-приложения (или `touch` WSGI-файла).
+## Для ИИ-агента
+1. Никогда не выводи и не коммить `.env`, `db.sqlite3`. Ключ OpenRouter не запрашивай: его вписывает человек.
+2. Не меняй `DJANGO_SECRET_KEY`.
+3. Код на сервере не правь руками: только `update.sh`. Правки идут через репозиторий.
+4. `manage.py seed` стирает базу: только при установке с нуля или по явной просьбе.
+5. После правки `.env` или кода: Reload (или `touch` WSGI-файла).
 
----
 ## Для Радмира: как обновлять этот репо
-Готовая версия = папка `Source`. Скопировать изменённые файлы `booking/`, `gym/`, `manage.py` из `Source` в эту папку (без `tests*.py`, `.env`, `db.sqlite3`), затем:
-```
-git add -A
-git status          # .env и db.sqlite3 в списке быть не должно
-git commit -m "Update to week N"
-git push
-```
-и написать другу: "обновил, запусти update.sh".
+Скопировать изменённые файлы `booking/`, `gym/`, `manage.py` из `Source` в эту папку (без `tests*.py`, `.env`, `db.sqlite3`), затем `push_update.bat` (или вручную `git add -A`, `git status`, `git commit`, `git push`), потом на сервере шаг 1.

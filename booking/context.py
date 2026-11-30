@@ -4,6 +4,9 @@ Week 13 (2): ONE tab bar for the whole site. The tabs of a role are defined here
 changes when you move between pages (before, a page could overwrite the variable "role" and the guest
 bar with "Log in" appeared for the admin on /staff/).
 """
+import re
+from pathlib import Path
+
 from django.urls import reverse
 
 from .i18n import get_lang
@@ -42,6 +45,12 @@ TABS = {
 }
 
 
+# Radmir (week 14): version of css/js taken from the service worker. It is added to the file links
+# (app.css?v=quat-v12), so after a deploy every browser loads the new files, not an old cached copy.
+_SW = Path(__file__).resolve().parent / "static" / "booking" / "sw.js"
+ASSET_V = (re.search(r"VERSION = '([^']+)'", _SW.read_text(encoding="utf-8")) or [None, "1"])[1]
+
+
 def nav(request):
     role = get_role(request.user)
     gender, initials = "", ""
@@ -58,4 +67,4 @@ def nav(request):
     theme = theme if theme in ("dark", "light", "auto") else "dark"
     return {"theme": theme, "themes": THEMES, "theme_icon": dict((c, i) for c, _, i in THEMES)[theme],"languages": LANGUAGES, "lang_label": dict((c, s) for c, s, _ in LANGUAGES).get(lang, "EN"),
             "unread": unread, "role": role, "tabs": tabs, "initials": initials,
-            "photo": "f" if gender == "f" else "m", "lang": lang}
+            "photo": "f" if gender == "f" else "m", "lang": lang, "asset_v": ASSET_V}
