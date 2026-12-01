@@ -346,3 +346,80 @@ class Week14Tests(Base):
         for lang in ("ru", "kk", "zh"):
             with self.subTest(lang=lang):
                 self.assertEqual({p for _, p in self.untranslated(urls, lang) if "QUAT" not in p}, set())
+
+    # ---------------- Radmir: AI trainer through OpenRouter, redo 3 times a day with a wish (FR33)
+    def fake_ai(self, items, note="Rows instead of the bench."):
+        import json
+        answer = json.dumps({"items": items, "note": note})
+
+        class Fake:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return json.dumps({"model": "deepseek/deepseek-v4-flash-0731",
+                                               "choices": [{"message": {"content": answer}}]}).encode()
+        return Fake()
+
+    def test_radmir_FR33_ai_redo_with_wish_only_known_exercises(self):
+        import json
+        import os
+        from unittest import mock
+        os.environ["OPENROUTER_API_KEY"] = "test-key"
+        try:
+            self.client.login(username="m1@gym.kz", password="gym12345")
+            self.client.get("/workouts/")
+            w = self.m[0].workouts.get()
+            items = [{"id": "goblet_squat", "sets": "3 x 12"}, {"id": "db_row", "sets": "3 x 12"},
+                     {"id": "push_up", "sets": "3 x 10"}, {"id": "made_up_exercise", "sets": "3 x 10"},
+                     {"id": "plank", "sets": "<script>"}]
+            with mock.patch("urllib.request.urlopen", return_value=self.fake_ai(items)) as call:
+                r = self.client.post(f"/workouts/{w.id}/ai/", {"wish": "The bench press is busy"}, follow=True)
+                self.assertContains(r, "QUAT Coach rebuilt your workout.")
+                sent = json.loads(call.call_args[0][0].data)
+                req = call.call_args[0][0]
+                self.assertEqual(req.full_url, "https://openrouter.ai/api/v1/chat/completions")
+                self.assertEqual(req.headers["Authorization"], "Bearer test-key")
+                self.assertTrue(sent["model"].startswith("deepseek/"))
+                self.assertIn("WISH FOR TODAY: The bench press is busy", sent["messages"][1]["content"])
+                self.assertIn("Use ONLY exercise ids", sent["messages"][0]["content"])
+            w.refresh_from_db()
+            self.assertEqual([i["id"] for i in w.items], ["goblet_squat", "db_row", "push_up", "plank"])   # fake id dropped
+            self.assertNotEqual(w.items[3]["sets"], "<script>")                                         # bad sets replaced
+            self.assertEqual((w.source, w.note), ("ai", "Rows instead of the bench."))
+            self.assertContains(self.client.get("/workouts/"), "Made by QUAT Coach")
+        finally:
+            del os.environ["OPENROUTER_API_KEY"]
+
+    def test_radmir_FR33_three_redos_a_day_and_errors(self):
+        import os
+        from unittest import mock
+        from . import ai_coach
+        from .workout_plan import today_workout
+        os.environ["OPENROUTER_API_KEY"] = "test-key"
+        try:
+            w = today_workout(self.m[0])
+            items = [{"id": x, "sets": "3 x 10"} for x in ("goblet_squat", "db_row", "push_up", "plank")]
+            with mock.patch("urllib.request.urlopen", return_value=self.fake_ai(items)):
+                for _ in range(3):
+                    ai_coach.redo_workout(self.m[0], w, "ru", "")
+                with self.assertRaisesRegex(RuntimeError, "Daily limit reached"):
+                    ai_coach.redo_workout(self.m[0], w, "ru", "")
+            self.m[0].ai_advice.all().delete()
+            with mock.patch("urllib.request.urlopen", return_value=self.fake_ai([{"id": "plank"}])):
+                with self.assertRaisesRegex(RuntimeError, "AI is not available now"):     # too few exercises
+                    ai_coach.redo_workout(self.m[0], w, "en", "")
+            with mock.patch("urllib.request.urlopen", side_effect=OSError("no internet")):
+                with self.assertRaisesRegex(RuntimeError, "AI is not available now"):
+                    ai_coach.redo_workout(self.m[0], w, "en", "")
+        finally:
+            del os.environ["OPENROUTER_API_KEY"]
+
+    def test_radmir_FR33_without_key_another_variant(self):
+        from .workout_plan import today_workout
+        w = today_workout(self.m[0])
+        before = {i["id"] for i in w.items}
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.client.post(f"/workouts/{w.id}/ai/", {"wish": "anything"})
+        w.refresh_from_db()
+        self.assertEqual(w.source, "plan")
+        self.assertLess(len(before & {i["id"] for i in w.items}), len(before))
+        self.assertContains(self.client.get("/workouts/"), "AI is not connected on this server yet")

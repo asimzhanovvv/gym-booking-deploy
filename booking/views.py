@@ -404,6 +404,9 @@ def workouts_view(request):
            "items": wp.describe(workout.items, lang) if workout else [],
            "groups": wp.group_suggestions(request.user), "beginner": wp.visits_30(request.user) < wp.BEGINNER_VISITS,
            "favorites": request.user.favorites.count()}
+    from . import ai_coach                                            # Radmir (week 14): AI redo, 3 per day
+    ctx.update({"ai_on": ai_coach.ai_enabled(), "ai_left": max(ai_coach.DAILY_LIMIT - ai_coach.answers_today(request.user), 0),
+                "ai_limit": ai_coach.DAILY_LIMIT})
     if workout:
         ctx["done_count"] = sum(1 for i in ctx["items"] if i["done"])
     return render(request, "booking/workouts.html", ctx)
@@ -423,6 +426,16 @@ def workout_action(request, workout_id, action):
         w = wp.toggle_item(request.user, workout_id, to_int(request.POST.get("i")) or 0)
         if ajax:
             return JsonResponse({"ok": bool(w), "done": sum(1 for i in w.items if i.get("done")) if w else 0})
+    elif action == "ai":                                             # Radmir (week 14): redo with AI + wish
+        from . import ai_coach
+        w = request.user.workouts.filter(pk=workout_id).first()
+        if w:
+            try:
+                _, used_ai = ai_coach.redo_workout(request.user, w, get_lang(request), request.POST.get("wish", ""))
+                if used_ai:
+                    messages.success(request, "QUAT Coach rebuilt your workout.")
+            except RuntimeError as e:
+                messages.error(request, str(e))
     elif action == "finish":
         try:
             if wp.finish_workout(request.user, workout_id, request.POST.get("rating"), request.POST.get("comment")):

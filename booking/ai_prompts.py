@@ -64,3 +64,50 @@ def build_messages(profile, lang="en", visits_30=0, streak=0):
         goal=dict(profile.GOAL).get(goal, goal), visits_30=visits_30, streak=streak,
         presc_strength=presc[0], presc_cardio=presc[1], exercises="\n".join(lines))
     return SYSTEM_PROMPT.format(language=LANG_NAMES.get(lang, "English")), user
+
+
+# ---------------------------------------------------------------- week 14 · v4: AI trainer of the day (Radmir + Askhat)
+# The AI does not write free text any more: it returns JSON with exercise ids from the closed list,
+# so the page can show photos, the member can tick the exercises and the answer is checked by the code.
+WORKOUT_SYSTEM = """You are QUAT Coach, the personal trainer in the app of QUAT gym in Almaty.
+You build ONE workout for today for one gym member.
+Rules:
+1. Use ONLY exercise ids from the EXERCISES list. Never invent an exercise.
+2. 4 to 6 exercises. Cover the muscle groups of TODAY. Prefer high tier for the goal and the member's favorites.
+3. Avoid exercises of the LAST WORKOUT when there is a good alternative (variety).
+4. Follow the member's WISH for today if it is safe (busy equipment, less time, easier, harder).
+   If the member mentions pain or an injury: choose gentle exercises and say in the note to ask a trainer or a doctor.
+5. Beginner (fewer than 4 gym visits in 30 days): machines, dumbbells and bodyweight, no barbell.
+6. "sets" in the style of PRESCRIPTION, e.g. "3 x 10-12, rest 60 s". No medical advice, no diets, no calories.
+7. "note": at most 2 short sentences in {language} explaining the choice, friendly, no emojis.
+Answer ONLY with JSON: {{"items": [{{"id": "exercise_id", "sets": "..."}}], "note": "..."}}"""
+
+WORKOUT_USER = """MEMBER
+gender: {gender}; height: {height} cm; weight: {weight} kg; goal: {goal}
+gym visits in the last 30 days: {visits_30}; beginner: {beginner}
+
+TODAY: {day_title} · muscle groups: {groups}
+PRESCRIPTION: strength {presc_strength}; cardio {presc_cardio}
+SUGGESTION OF THE APP (you may keep, change or replace it): {current}
+LAST WORKOUT: {last}
+RATINGS OF THE LAST WORKOUTS: {ratings}
+WISH FOR TODAY: {wish}
+
+EXERCISES (id | name | group | equipment | tier for the goal, 5 = best | favorite)
+{exercises}"""
+
+
+def build_workout_messages(profile, day_title, groups, current, last, ratings, wish, visits_30, beginner, favorites, lang="en"):
+    goal = profile.goal or "fit"
+    data = load_exercises()
+    rows = [f'{e["id"]} | {e["name"]["en"]} | {e["group"]} | {e["equipment"]} | {e["tier"][goal]} | '
+            f'{"yes" if e["id"] in favorites else "no"}'
+            for e in ranked(goal) if not (beginner and e["equipment"] == "barbell")]
+    presc = data["prescription"][goal]
+    user = WORKOUT_USER.format(
+        gender={"m": "male", "f": "female"}.get(profile.gender, "not set"), height=profile.height_cm or "not set",
+        weight=profile.weight_kg or "not set", goal=dict(profile.GOAL).get(goal, goal), visits_30=visits_30,
+        beginner="yes" if beginner else "no", day_title=day_title, groups=", ".join(groups),
+        presc_strength=presc[0], presc_cardio=presc[1], current=", ".join(current) or "-", last=", ".join(last) or "-",
+        ratings=ratings or "-", wish=wish or "-", exercises="\n".join(rows))
+    return WORKOUT_SYSTEM.format(language=LANG_NAMES.get(lang, "English")), user

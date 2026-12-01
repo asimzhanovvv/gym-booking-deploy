@@ -9,7 +9,7 @@ User=ubuntu
 Group=www-data
 WorkingDirectory=__APP__
 EnvironmentFile=__APP__/.env
-ExecStart=__VENV__/bin/gunicorn gym.wsgi:application --workers 3 --bind 127.0.0.1:8000 --access-logfile -
+ExecStart=__VENV__/bin/gunicorn gym.wsgi:application --workers 3 --timeout 60 --bind 127.0.0.1:8000 --access-logfile -
 Restart=always
 
 [Install]
