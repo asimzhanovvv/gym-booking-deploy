@@ -1,0 +1,10 @@
+{# Ruslan (week 14): one form for "new class" and "edit class". Days and times are lists = our dropdowns #}
+<label>Class name<input name="class_name" required maxlength="50" value="{{ form.class_name|default:'' }}" placeholder="Yoga"></label>
+<div class="row"><label>Hall<input name="room" maxlength="20" value="{{ form.room|default:'' }}" placeholder="Hall A"></label>
+<label>Places<input name="capacity" type="number" min="1" max="200" required value="{{ form.capacity|default:'12' }}"></label></div>
+<div class="row"><label>Day<select name="day">{% for d in days %}<option value="{{ d|date:'Y-m-d' }}" {% if form.day == d|date:'Y-m-d' %}selected{% endif %}>{{ d|date:"D d.m.Y" }}</option>{% endfor %}</select></label>
+<label>Start<select name="time">{% for t in times %}<option value="{{ t }}" {% if form.time == t or not form.time and t == "18:00" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<label>Duration<select name="duration_min">{% for d in durations %}<option value="{{ d }}" {% if form.duration_min == d|stringformat:'s' or not form.duration_min and d == 60 %}selected{% endif %}>{{ d }} min</option>{% endfor %}</select></label></div>
+<label>Trainer<select name="trainer" required><option value="">Choose a trainer</option>{% for t in trainers %}<option value="{{ t.id }}" {% if form.trainer == t.id|stringformat:'s' %}selected{% endif %}>{{ t.full_name }}{% if t.specialization %} · {{ t.specialization }}{% endif %}</option>{% endfor %}</select></label>
+<fieldset><legend>Co-trainers · for a big class</legend><div class="chips">
+{% for t in trainers %}<label class="pick chip-pick"><input type="checkbox" name="co_trainers" value="{{ t.id }}" {% if t.id in form_co %}checked{% endif %}><span>{{ t.full_name }}</span></label>{% endfor %}</div></fieldset>

@@ -16,6 +16,11 @@ Business rules of the system (one place for all rules).
   create_staff()      Ruslan  · admin creates a trainer / front desk / manager account with a temporary password
   set_staff_active()  Ruslan  · block / unblock a staff account
   reset_staff_password() Ruslan · new temporary password
+  (week 14) Ruslan · group classes managed by the admin, see the block "class management" at the end:
+  save_class()        create (also every week for N weeks) / edit a class: trainer + co-trainers, room, time, places;
+                      checks that a trainer or a hall is not busy at the same time; members get a notification
+  cancel_class()      the class does not take place: bookings cancelled, queue closed, everybody notified
+  reassign_trainer()  trainer is ill / left: his future classes go to another trainer (busy ones are skipped)
   get_role()          Bakhyt  · member / trainer / reception / admin
   (week 13) Bakhyt: every new visit and attended class gives flames, see gamification.py
   mark_attendance()   Bakhyt  · trainer marks attended / no-show only in own classes
@@ -81,6 +86,8 @@ def book_class(user, session_id):
 
     if session.start_time < timezone.now():
         raise BookingError("SESSION_IN_PAST", "This class has already started")
+    if session.status == "cancelled":                                   # Ruslan (week 14)
+        raise BookingError("CLASS_CANCELLED", "This class is cancelled")
 
     # 2. active membership on the day of the class
     membership = active_membership(user, timezone.localtime(session.start_time).date())
@@ -263,7 +270,7 @@ def mark_attendance(user, booking_id, status):
         b = Booking.objects.select_for_update().select_related("session__trainer").get(pk=booking_id)
     except Booking.DoesNotExist:
         raise BookingError("BOOKING_NOT_FOUND", "Booking not found")
-    if get_role(user) != "admin" and b.session.trainer.user_id != user.id:
+    if get_role(user) != "admin" and not is_class_trainer(user, b.session):
         raise BookingError("NOT_YOUR_CLASS", "You can mark attendance only in your own classes")
     if b.status == "cancelled":
         raise BookingError("CANNOT_MARK", "This booking was cancelled")
@@ -380,6 +387,8 @@ def join_waitlist(user, session_id):
         session = ClassSession.objects.select_for_update().get(pk=session_id)
     except ClassSession.DoesNotExist:
         raise BookingError("SESSION_NOT_FOUND", "Class not found")
+    if session.status == "cancelled":
+        raise BookingError("CLASS_CANCELLED", "This class is cancelled")
     if session.start_time - timezone.now() < CANCEL_DEADLINE:
         # after this moment nobody can cancel, so a place cannot become free
         raise BookingError("QUEUE_CLOSED", "The waiting list closes 2 hours before the class")
@@ -414,7 +423,7 @@ def promote_waitlist(session_id):
     session = ClassSession.objects.select_for_update().get(pk=session_id)
     now = timezone.now()
     created = []
-    if session.start_time <= now:
+    if session.start_time <= now or session.status == "cancelled":
         return created
     for entry in session.waitlist.select_for_update().filter(status="waiting").select_related("user"):
         if session.bookings.filter(status="booked").count() >= session.capacity:
@@ -495,3 +504,216 @@ def cancel_membership(user, membership_id, by_staff=None):
         m.payments.filter(status="pending").update(status="cancelled")
         notify(m.user, f"Reservation of {m.plan.name} is cancelled.", "payment", "/plans/")
     return m, was_paid
+
+
+# ---------------------------------------------------------------- Ruslan (week 14): class management
+REPEAT_MAX = 12                     # "every week" for at most 12 weeks = one season of the schedule
+DURATIONS = (30, 45, 60, 75, 90, 120)
+
+
+def is_class_trainer(user, session):
+    """Main trainer or co-trainer of this class."""
+    return session.trainer.user_id == user.id or session.co_trainers.filter(user=user).exists()
+
+
+def trainer_classes(user):
+    """Classes where the trainer account is the main trainer or a co-trainer."""
+    from django.db.models import Q
+    return ClassSession.objects.filter(Q(trainer__user=user) | Q(co_trainers__user=user)).distinct()
+
+
+def active_trainers():
+    """Trainers who can get classes: their account is not blocked (a trainer without an account is allowed)."""
+    from django.db.models import Q
+    return Trainer.objects.filter(Q(user__isnull=True) | Q(user__is_active=True)).order_by("full_name")
+
+
+def _busy(start, minutes, trainer_ids, room, exclude_id=None):
+    """Which trainer / hall already has another class that overlaps this time. Returns (code, message) or None."""
+    end = start + timedelta(minutes=minutes)
+    around = (ClassSession.objects.filter(status="scheduled", start_time__lt=end,
+                                          start_time__gt=start - timedelta(hours=4))
+              .exclude(pk=exclude_id).select_related("trainer").prefetch_related("co_trainers"))
+    for other in around:
+        if other.end_time() <= start:
+            continue
+        busy = {t.pk for t in other.all_trainers()} & set(trainer_ids)
+        when = timezone.localtime(other.start_time)
+        if busy:
+            name = Trainer.objects.get(pk=busy.pop()).full_name
+            return "TRAINER_BUSY", f"{name} already has {other.class_name} at {when:%H:%M} on {when:%d.%m}"
+        if room and other.room.strip().lower() == room.strip().lower():
+            return "ROOM_BUSY", f"{other.room} is taken by {other.class_name} at {when:%H:%M} on {when:%d.%m}"
+    return None
+
+
+def _clean_class_data(data):
+    name = (data.get("class_name") or "").strip()[:50]
+    room = (data.get("room") or "").strip()[:20]
+    try:
+        start = data["start_time"]
+        duration, capacity = int(data.get("duration_min") or 60), int(data.get("capacity") or 0)
+        trainer = Trainer.objects.get(pk=int(data.get("trainer") or 0))
+    except (KeyError, ValueError, TypeError):
+        raise BookingError("BAD_DATA", "Fill in the name, date, time, places and trainer")
+    except Trainer.DoesNotExist:
+        raise BookingError("TRAINER_NOT_FOUND", "Choose a trainer")
+    if not name or start is None:
+        raise BookingError("BAD_DATA", "Fill in the name, date, time, places and trainer")
+    if not 15 <= duration <= 240:
+        raise BookingError("BAD_DURATION", "A class lasts from 15 to 240 minutes")
+    if not 1 <= capacity <= 200:
+        raise BookingError("BAD_CAPACITY", "Places: from 1 to 200")
+    if trainer.user_id and not trainer.user.is_active:
+        raise BookingError("TRAINER_BLOCKED", "This trainer account is blocked")
+    co_ids = {int(x) for x in data.get("co_trainers", []) if str(x).isdigit()} - {trainer.pk}
+    co = list(active_trainers().filter(pk__in=co_ids))
+    if len(co) != len(co_ids):
+        raise BookingError("TRAINER_NOT_FOUND", "Choose a trainer")
+    return name, room, start, duration, capacity, trainer, co
+
+
+def _notify_trainers(session, text, trainers=None):
+    for t in trainers or session.all_trainers():
+        if t.user_id:
+            notify(t.user, text, "system", "/trainer/")
+
+
+@transaction.atomic
+def save_class(admin, data, session_id=None):
+    """data: class_name, room, start_time (aware datetime), duration_min, capacity, trainer (id),
+    co_trainers (list of ids), repeat (weeks, only for a new class). Returns the list of saved classes."""
+    if get_role(admin) != "admin":
+        raise BookingError("FORBIDDEN", "Only a manager can change the schedule")
+    name, room, start, duration, capacity, trainer, co = _clean_class_data(data)
+    ids = [trainer.pk] + [t.pk for t in co]
+
+    if session_id is None:                                       # ---- new class (maybe every week)
+        if start <= timezone.now():
+            raise BookingError("SESSION_IN_PAST", "Choose a time in the future")
+        repeat = min(max(int(data.get("repeat") or 1), 1), REPEAT_MAX)
+        created = []
+        for week in range(repeat):
+            when = start + timedelta(weeks=week)
+            problem = _busy(when, duration, ids, room)
+            if problem:
+                raise BookingError(*problem)
+            s = ClassSession.objects.create(trainer=trainer, class_name=name, room=room, start_time=when,
+                                            duration_min=duration, capacity=capacity)
+            s.co_trainers.set(co)
+            created.append(s)
+        first = timezone.localtime(created[0].start_time)
+        _notify_trainers(created[0], f"New class for you: {name} on {first:%d.%m} at {first:%H:%M}"
+                         + (f", every week x{repeat}" if repeat > 1 else ""))
+        return created
+
+    try:                                                          # ---- edit
+        s = ClassSession.objects.select_for_update().get(pk=session_id)
+    except ClassSession.DoesNotExist:
+        raise BookingError("SESSION_NOT_FOUND", "Class not found")
+    if s.status == "cancelled":
+        raise BookingError("CLASS_CANCELLED", "This class is cancelled")
+    if s.end_time() <= timezone.now():
+        raise BookingError("SESSION_IN_PAST", "A finished class cannot be changed")
+    booked = s.bookings.filter(status="booked").count()
+    if capacity < booked:
+        raise BookingError("CAPACITY_BELOW_BOOKED", f"{booked} people are already booked: places cannot be fewer")
+    if start != s.start_time and start <= timezone.now():
+        raise BookingError("SESSION_IN_PAST", "Choose a time in the future")
+    problem = _busy(start, duration, ids, room, exclude_id=s.pk)
+    if problem:
+        raise BookingError(*problem)
+
+    old_trainers = s.all_trainers()
+    old_label, old_start, old_capacity = s.trainers_label(), s.start_time, s.capacity
+    s.class_name, s.room, s.start_time, s.duration_min, s.capacity, s.trainer = name, room, start, duration, capacity, trainer
+    s.save()
+    s.co_trainers.set(co)
+
+    when = timezone.localtime(s.start_time)
+    changes = []
+    if s.trainers_label() != old_label:
+        changes.append(f"trainer: {s.trainers_label()}")
+    if s.start_time != old_start:
+        changes.append(f"new time {when:%d.%m} {when:%H:%M}")
+    if changes:                                                   # members of the class must know
+        for b in s.bookings.filter(status="booked").select_related("user"):
+            notify(b.user, f"{s.class_name} changed: " + ", ".join(changes) + ".", "system", "/my/")
+        added = [t for t in s.all_trainers() if t not in old_trainers]
+        removed = [t for t in old_trainers if t not in s.all_trainers()]
+        _notify_trainers(s, f"New class for you: {s.class_name} on {when:%d.%m} at {when:%H:%M}", added)
+        _notify_trainers(s, f"You no longer lead {s.class_name} on {when:%d.%m} at {when:%H:%M}", removed)
+    if s.capacity > old_capacity:
+        promote_waitlist(s.pk)                                    # Radmir's queue gets the new places
+    return [s]
+
+
+@transaction.atomic
+def cancel_class(admin, session_id, reason=""):
+    if get_role(admin) != "admin":
+        raise BookingError("FORBIDDEN", "Only a manager can change the schedule")
+    try:
+        s = ClassSession.objects.select_for_update().get(pk=session_id)
+    except ClassSession.DoesNotExist:
+        raise BookingError("SESSION_NOT_FOUND", "Class not found")
+    if s.status == "cancelled":
+        raise BookingError("CLASS_CANCELLED", "This class is cancelled")
+    if s.start_time <= timezone.now():
+        raise BookingError("SESSION_IN_PAST", "A class that has started cannot be cancelled")
+    now = timezone.now()
+    s.status, s.cancel_reason = "cancelled", (reason or "").strip()[:120]
+    s.save(update_fields=["status", "cancel_reason"])
+    when = timezone.localtime(s.start_time)
+    text = f"{s.class_name} on {when:%d.%m} at {when:%H:%M} is cancelled." + (f" {s.cancel_reason}" if s.cancel_reason else "")
+    for b in s.bookings.filter(status="booked").select_related("user"):
+        notify(b.user, text, "system", "/")
+    s.bookings.filter(status="booked").update(status="cancelled", cancelled_at=now)
+    s.waitlist.filter(status="waiting").update(status="expired", changed_at=now)
+    _notify_trainers(s, text)
+    return s
+
+
+@transaction.atomic
+def reassign_trainer(admin, from_id, to_id, day_from=None, day_to=None):
+    """All future classes of one trainer (main or co-trainer) go to another trainer.
+    Classes where the new trainer is busy are skipped and returned, the admin solves them by hand."""
+    if get_role(admin) != "admin":
+        raise BookingError("FORBIDDEN", "Only a manager can change the schedule")
+    if str(from_id) == str(to_id):
+        raise BookingError("SAME_TRAINER", "Choose two different trainers")
+    try:
+        old, new = Trainer.objects.get(pk=from_id), active_trainers().get(pk=to_id)
+    except (Trainer.DoesNotExist, ValueError, TypeError):
+        raise BookingError("TRAINER_NOT_FOUND", "Choose a trainer")
+    from django.db.models import Q
+    qs = (ClassSession.objects.filter(Q(trainer=old) | Q(co_trainers=old), status="scheduled",
+                                      start_time__gt=timezone.now()).distinct().order_by("start_time"))
+    if day_from:
+        qs = qs.filter(start_time__date__gte=day_from)
+    if day_to:
+        qs = qs.filter(start_time__date__lte=day_to)
+    moved, skipped = [], []
+    for s in qs:
+        others = [t.pk for t in s.all_trainers() if t.pk != old.pk]
+        if new.pk in others:                          # new trainer already helps here: just remove the old one
+            if s.trainer_id == old.pk:
+                s.trainer = new
+                s.save(update_fields=["trainer"])
+            s.co_trainers.remove(old)
+        else:
+            if _busy(s.start_time, s.duration_min, [new.pk], "", exclude_id=s.pk):
+                skipped.append(s)
+                continue
+            if s.trainer_id == old.pk:
+                s.trainer = new
+                s.save(update_fields=["trainer"])
+            else:
+                s.co_trainers.remove(old)
+                s.co_trainers.add(new)
+        for b in s.bookings.filter(status="booked").select_related("user"):
+            notify(b.user, f"{s.class_name} changed: trainer: {s.trainers_label()}.", "system", "/my/")
+        moved.append(s)
+    if moved:
+        _notify_trainers(moved[0], f"You got {len(moved)} classes of {old.full_name}", [new])
+        _notify_trainers(moved[0], f"Your {len(moved)} classes were given to {new.full_name}", [old])
+    return moved, skipped

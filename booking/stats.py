@@ -123,7 +123,7 @@ def club_dashboard(days=14, today=None):
     hours = dict(GymVisit.objects.filter(day__gte=today - timedelta(days=30))
                  .annotate(h=ExtractHour("checked_at")).values_list("h").annotate(n=Count("id")))
     busy = _scale([{"hour": h, "value": hours.get(h, 0)} for h in range(6, 24)], minimum=3)
-    classes = (ClassSession.objects.filter(start_time__date__gte=today - timedelta(days=30))
+    classes = (ClassSession.objects.filter(start_time__date__gte=today - timedelta(days=30), status="scheduled")
                .values("class_name")
                .annotate(sessions=Count("id", distinct=True),
                          booked=Count("bookings", filter=~Q(bookings__status="cancelled")),
@@ -132,7 +132,7 @@ def club_dashboard(days=14, today=None):
                .order_by("class_name"))
     rows = []
     for c in classes:
-        cap = ClassSession.objects.filter(class_name=c["class_name"],
+        cap = ClassSession.objects.filter(class_name=c["class_name"], status="scheduled",
                                           start_time__date__gte=today - timedelta(days=30)).aggregate(s=Sum("capacity"))["s"] or 0
         done = c["attended"] + c["noshow"]
         rows.append({**c, "fill": round(100 * c["booked"] / cap) if cap else 0,

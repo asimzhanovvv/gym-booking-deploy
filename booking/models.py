@@ -97,12 +97,29 @@ class Trainer(models.Model):
 
 
 class ClassSession(models.Model):
-    trainer = models.ForeignKey(Trainer, on_delete=models.PROTECT, related_name="sessions")
+    trainer = models.ForeignKey(Trainer, on_delete=models.PROTECT, related_name="sessions")   # main trainer
     class_name = models.CharField(max_length=50)
     room = models.CharField(max_length=20, blank=True)
     start_time = models.DateTimeField()
     duration_min = models.PositiveIntegerField(default=60)
     capacity = models.PositiveIntegerField()
+    # Week 14 · Ruslan: a big class can have more trainers (they also see it and can mark attendance)
+    co_trainers = models.ManyToManyField(Trainer, blank=True, related_name="assisting")
+    # Week 14 · Ruslan: the admin cancels a class (trainer is ill, hall is closed). Not deleted: bookings stay as history
+    STATUS = [("scheduled", "scheduled"), ("cancelled", "cancelled")]
+    status = models.CharField(max_length=10, choices=STATUS, default="scheduled")
+    cancel_reason = models.CharField(max_length=120, blank=True)
+
+    def end_time(self):
+        from datetime import timedelta
+        return self.start_time + timedelta(minutes=self.duration_min)
+
+    def all_trainers(self):
+        return [self.trainer] + [t for t in self.co_trainers.all() if t.pk != self.trainer_id]
+
+    def trainers_label(self):
+        """"Aliya + Daniyar" for the schedule."""
+        return " + ".join(t.full_name for t in self.all_trainers())
 
     class Meta:
         ordering = ["start_time"]

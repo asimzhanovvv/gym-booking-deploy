@@ -17,7 +17,8 @@ from .i18n import CODES, LANG_COOKIE, get_lang, remember_lang, search_words
 from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
                      Trainer, WaitlistEntry)
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
-from .services import (STAFF_ROLES, BookingError, activate_cash, active_membership, book_class, buy_membership,
+from .services import (DURATIONS, REPEAT_MAX, STAFF_ROLES, active_trainers, cancel_class, reassign_trainer, save_class,
+                       trainer_classes, BookingError, activate_cash, active_membership, book_class, buy_membership,
                        cancel_booking, cancel_membership, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role,
                        join_waitlist, leave_waitlist, mark_attendance, refund_info, register_member, reset_staff_password, set_staff_active)
 
@@ -56,8 +57,8 @@ def to_float(value):
 # ---------------------------------------------------------------- classes (home)
 def schedule(request):
     q = (request.GET.get("q") or "").strip()
-    sessions = (ClassSession.objects.filter(start_time__gt=timezone.now())
-                .select_related("trainer")
+    sessions = (ClassSession.objects.filter(start_time__gt=timezone.now(), status="scheduled")
+                .select_related("trainer").prefetch_related("co_trainers")
                 .annotate(taken=Count("bookings", filter=Q(bookings__status="booked"))))
     found_trainers = found_plans = []
     if q:           # search over 3 entity types: classes, trainers, plans
@@ -65,10 +66,11 @@ def schedule(request):
         words = [q] + search_words(q)
         in_class, in_trainer, in_plan = Q(), Q(), Q()
         for w in words:
-            in_class |= Q(class_name__icontains=w) | Q(trainer__full_name__icontains=w) | Q(room__icontains=w)
+            in_class |= (Q(class_name__icontains=w) | Q(trainer__full_name__icontains=w) | Q(room__icontains=w)
+                         | Q(co_trainers__full_name__icontains=w))
             in_trainer |= Q(full_name__icontains=w) | Q(specialization__icontains=w)
             in_plan |= Q(name__icontains=w)
-        sessions = sessions.filter(in_class)
+        sessions = sessions.filter(id__in=ClassSession.objects.filter(in_class).values("id"))
         found_trainers = Trainer.objects.filter(in_trainer)
         found_plans = MembershipPlan.objects.filter(in_plan, is_active=True)
     sessions = list(sessions)
@@ -372,11 +374,17 @@ def delete_account_view(request):
     return redirect("schedule")
 
 
+def trainer_upcoming(trainer, now):
+    """Ruslan (week 14): classes where the trainer is the main trainer or a co-trainer."""
+    return (ClassSession.objects.filter(Q(trainer=trainer) | Q(co_trainers=trainer), start_time__gt=now,
+                                        status="scheduled").distinct().order_by("start_time"))
+
+
 def trainers_view(request):
     trainers = Trainer.objects.all().order_by("full_name")
     now = timezone.now()
     for t in trainers:
-        t.upcoming = t.sessions.filter(start_time__gt=now)[:4]
+        t.upcoming = trainer_upcoming(t, now)[:4]
     return render(request, "booking/trainers.html", {"trainers": trainers})
 
 
@@ -405,9 +413,11 @@ def workouts_view(request):
 @role_required("trainer")
 def trainer_view(request):
     close_finished_classes()                  # Ruslan: ended classes get attended / no-show from the scans
-    sessions = ClassSession.objects.filter(start_time__gt=timezone.now() - timedelta(days=1)).select_related("trainer")
+    sessions = ClassSession.objects.filter(start_time__gt=timezone.now() - timedelta(days=1), status="scheduled")
     if get_role(request.user) != "admin":
-        sessions = sessions.filter(trainer__user=request.user)      # only own classes
+        sessions = trainer_classes(request.user).filter(start_time__gt=timezone.now() - timedelta(days=1),
+                                                        status="scheduled")   # own classes + co-trainer (week 14)
+    sessions = sessions.select_related("trainer").prefetch_related("co_trainers").order_by("start_time")
     for s in sessions:
         s.people = s.bookings.exclude(status="cancelled").select_related("user").order_by("booked_at")
     return render(request, "booking/trainer.html", {"sessions": sessions})
@@ -558,6 +568,8 @@ def staff_view(request):
     counts = {r: User.objects.filter(profile__role=r, is_active=True).count() for r in STAFF_ROLES}
     for u in staff:
         u.role_label = STAFF_LABEL[u.profile.role]
+        if getattr(u, "trainer", None):                          # Ruslan (week 14): link to his classes
+            u.classes_count = trainer_upcoming(u.trainer, timezone.now()).count()
     return render(request, "booking/staff.html", {
         "staff": staff, "created": created, "role_filter": role_filter, "counts": counts, "labels": STAFF_LABEL,
         "form": request.POST if request.method == "POST" and not created else {}})
@@ -636,3 +648,110 @@ def service_worker_view(request):
 
 def offline_view(request):
     return render(request, "booking/offline.html")
+
+
+# ---------------------------------------------------------------- Ruslan (week 14): classes and trainers for the admin
+def class_form_choices():
+    """Days (today + 60) and times (06:00-22:45 every 15 min) as lists: the page shows our dropdowns, not
+    the system date picker."""
+    today = timezone.localdate()
+    days = [(today + timedelta(days=i)) for i in range(61)]
+    times = [f"{h:02d}:{m:02d}" for h in range(6, 23) for m in (0, 15, 30, 45)]
+    return {"days": days, "times": times, "durations": DURATIONS, "repeats": range(1, REPEAT_MAX + 1),
+            "trainers": active_trainers()}
+
+
+def read_class_form(p):
+    from datetime import datetime
+    try:
+        day = datetime.strptime(p.get("day", ""), "%Y-%m-%d").date()
+        hh, mm = (int(x) for x in p.get("time", "").split(":"))
+        start = timezone.make_aware(datetime(day.year, day.month, day.day, hh, mm))
+    except ValueError:
+        start = None
+    return {"class_name": p.get("class_name"), "room": p.get("room"), "start_time": start,
+            "duration_min": p.get("duration_min"), "capacity": p.get("capacity"), "trainer": p.get("trainer"),
+            "co_trainers": p.getlist("co_trainers"), "repeat": p.get("repeat")}
+
+
+@role_required()                     # only the admin / manager
+def classes_view(request):
+    """Schedule management: new class (one time or every week), list of the next 14 days, problems to solve."""
+    if request.method == "POST":
+        try:
+            created = save_class(request.user, read_class_form(request.POST))
+            messages.success(request, f"Saved: {len(created)} classes." if len(created) > 1 else "Class saved.")
+            return redirect("classes")
+        except BookingError as e:
+            messages.error(request, e.message)
+    now = timezone.now()
+    trainer_id = to_int(request.GET.get("trainer"))
+    days = to_int(request.GET.get("days")) or 14
+    qs = (ClassSession.objects.filter(start_time__gt=now - timedelta(hours=3), start_time__lt=now + timedelta(days=days))
+          .select_related("trainer", "trainer__user").prefetch_related("co_trainers")
+          .annotate(taken=Count("bookings", filter=Q(bookings__status="booked"))).order_by("start_time"))
+    if trainer_id:
+        qs = qs.filter(id__in=ClassSession.objects.filter(Q(trainer_id=trainer_id) | Q(co_trainers=trainer_id)).values("id"))
+    groups, problems = [], []
+    for s in qs:
+        s.blocked = bool(s.trainer.user_id and not s.trainer.user.is_active)
+        if s.status == "scheduled" and s.blocked:
+            problems.append(s)
+        day = timezone.localtime(s.start_time).date()
+        if not groups or groups[-1]["day"] != day:
+            groups.append({"day": day, "items": []})
+        groups[-1]["items"].append(s)
+    form = request.POST if request.method == "POST" else {}
+    ctx = {"groups": groups, "problems": problems, "trainer_id": trainer_id, "period": days, "form": form,
+           "periods": (7, 14, 30, 60),
+           "form_co": [to_int(x) for x in (request.POST.getlist("co_trainers") if form else [])],
+           "all_trainers": Trainer.objects.order_by("full_name")}
+    ctx.update(class_form_choices())
+    return render(request, "booking/classes.html", ctx)
+
+
+@role_required()
+def class_edit_view(request, session_id):
+    s = (ClassSession.objects.filter(pk=session_id).select_related("trainer").prefetch_related("co_trainers").first())
+    if not s:
+        messages.error(request, "Class not found")
+        return redirect("classes")
+    if request.method == "POST":
+        try:
+            if request.POST.get("action") == "cancel":
+                cancel_class(request.user, s.id, request.POST.get("reason", ""))
+                messages.success(request, "Class cancelled. Members and trainers got a notification.")
+                return redirect("classes")
+            save_class(request.user, read_class_form(request.POST), session_id=s.id)
+            messages.success(request, "Class saved.")
+            return redirect("class_edit", session_id=s.id)
+        except BookingError as e:
+            messages.error(request, e.message)
+    local = timezone.localtime(s.start_time)
+    form = request.POST if request.method == "POST" else {
+        "class_name": s.class_name, "room": s.room, "day": local.date().isoformat(), "time": f"{local:%H:%M}",
+        "duration_min": str(s.duration_min), "capacity": s.capacity, "trainer": str(s.trainer_id)}
+    co = ([to_int(x) for x in request.POST.getlist("co_trainers")] if request.method == "POST"
+          else [t.pk for t in s.co_trainers.all()])
+    ctx = {"s": s, "form": form, "form_co": co, "people": s.bookings.exclude(status="cancelled").select_related("user"),
+           "queue": s.waitlist.filter(status="waiting").select_related("user"),
+           "editable": s.status == "scheduled" and s.end_time() > timezone.now(),
+           "started": s.start_time <= timezone.now()}
+    ctx.update(class_form_choices())
+    if local.date() not in ctx["days"]:                       # a class further than 60 days: keep its day in the list
+        ctx["days"] = [local.date()] + ctx["days"]
+    return render(request, "booking/class_edit.html", ctx)
+
+
+@role_required()
+def reassign_view(request):
+    if request.method == "POST":
+        try:
+            moved, skipped = reassign_trainer(request.user, request.POST.get("from"), request.POST.get("to"))
+            messages.success(request, f"Moved: {len(moved)} classes.")
+            for s in skipped:
+                when = timezone.localtime(s.start_time)
+                messages.error(request, f"Not moved, the trainer is busy: {s.class_name} {when:%d.%m %H:%M}")
+        except BookingError as e:
+            messages.error(request, e.message)
+    return redirect("classes")

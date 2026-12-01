@@ -18,7 +18,7 @@
 <div class="split">
 <section class="grow stack"><h2 class="h2">Team</h2>
 <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Email</th><th>Last login</th><th>Status</th><th></th></tr>
-{% for u in staff %}<tr><td><strong>{{ u.get_full_name|default:u.username }}</strong>{% if u.trainer %}<br><span class="mute">{{ u.trainer.specialization }}</span>{% endif %}</td>
+{% for u in staff %}<tr><td><strong>{{ u.get_full_name|default:u.username }}</strong>{% if u.trainer %}<br><span class="mute">{{ u.trainer.specialization }}</span> · <a href="{% url 'classes' %}?trainer={{ u.trainer.id }}&days=30">{{ u.classes_count }} classes</a>{% endif %}</td>
 <td>{{ u.role_label }}</td><td class="mute">{{ u.email }}</td><td class="mono mute">{{ u.last_login|date:"d.m H:i"|default:"never" }}</td>
 <td>{% if not u.is_active %}<span class="pill">blocked</span>{% elif u.profile.must_change_password %}<span class="pill wait">temporary password</span>{% else %}<span class="pill on">active</span>{% endif %}</td>
 <td><form method="post" action="{% url 'staff_action' u.id %}" class="center">{% csrf_token %}

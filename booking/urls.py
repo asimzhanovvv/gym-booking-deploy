@@ -36,6 +36,9 @@ urlpatterns = [
     path("lang/<str:code>/", views.set_lang, name="set_lang"),
     path("theme/<str:mode>/", views.set_theme, name="set_theme"),
     path("staff/", views.staff_view, name="staff"),
+    path("classes/", views.classes_view, name="classes"),
+    path("classes/<int:session_id>/", views.class_edit_view, name="class_edit"),
+    path("classes/reassign/", views.reassign_view, name="reassign"),
     path("staff/<int:user_id>/", views.staff_action, name="staff_action"),
     path("password/", views.password_change_view, name="password_change"),
 ]

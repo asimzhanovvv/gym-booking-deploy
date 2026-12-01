@@ -142,6 +142,13 @@ radial-gradient(900px 520px at 88% 30%,#7A0F19,transparent 70%),#0B0B0C}
 .band{background:linear-gradient(90deg,#0B0B0C 20%,rgba(11,11,12,.5)),var(--photo) right 25%/cover no-repeat,radial-gradient(700px 300px at 90% 0,#7A0F19,transparent 70%);border-bottom:1px solid var(--line);padding:40px 0}
 .band.m{--photo:url('img/hero-m.jpg')}.band.f{--photo:url('img/hero-f.jpg')}
 
+/* Ruslan (week 14): class management */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip-pick>span{padding:10px 14px;font-size:14px;border-width:1px}
+.clslink{text-decoration:none;color:var(--text);transition:border-color .2s}.clslink:hover{border-color:var(--edge);opacity:1}
+.clslink.gone{opacity:.55}.clslink.gone h3{text-decoration:line-through}
+.filters{align-items:flex-end}.filters .grow-label{flex:1 1 200px}
+
 /* class rows */
 .cls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:20px 22px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .cls .when{flex:0 0 120px}.cls .when .num{font-size:36px;font-weight:500}

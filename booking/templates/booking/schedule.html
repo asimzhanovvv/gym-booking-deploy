@@ -25,7 +25,7 @@
 {% if role == "member" %}<div class="between" style="padding-bottom:14px"><span class="tag">{{ sessions|length }} upcoming</span><a href="{% url 'my_bookings' %}">My bookings</a></div>{% endif %}
 {% for s in sessions %}<article class="cls">
 <div class="when"><span class="tag">{{ s.start_time|date:"D d.m" }}</span><div class="num">{{ s.start_time|date:"H:i" }}</div></div>
-<div class="what"><h3>{{ s.class_name }}</h3><p class="mute">{{ s.trainer }} · {{ s.room }} · {{ s.duration_min }} min</p></div>
+<div class="what"><h3>{{ s.class_name }}</h3><p class="mute">{{ s.trainers_label }} · {{ s.room }} · {{ s.duration_min }} min</p></div>
 <div class="seats"><div class="between"><span class="tag">Places</span><span class="mono">{{ s.taken }} / {{ s.capacity }}</span></div>
 <div class="bar {% if s.full %}full{% endif %}" aria-hidden="true"><i style="width:{{ s.pct }}%"></i></div>{% if s.waiting %}<span class="tag">{{ s.waiting }} in waiting list</span>{% endif %}</div>
 <div class="act">{% if s.id in my_ids %}<a class="btn line" href="{% url 'my_bookings' %}">Booked ✓</a>

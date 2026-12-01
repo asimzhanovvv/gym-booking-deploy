@@ -1,0 +1,34 @@
+{% extends "booking/base.html" %}{% block title %}Classes · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+<div class="split" style="align-items:flex-end"><h1 class="display grow">Classes</h1>
+<p class="side mute" style="font-size:18px">Create group classes, give them trainers, change a trainer or cancel a class. Members of the class get a notification.</p></div>
+
+{% if problems %}<section class="card hot"><span class="tag">Needs a trainer</span>
+<p>The trainer of these classes is blocked. Open the class and choose another trainer, or move all classes below.</p>
+<div class="list">{% for s in problems %}<a class="between" style="text-decoration:none;color:#fff" href="{% url 'class_edit' s.id %}"><strong>{{ s.class_name }} · {{ s.trainer }}</strong><span class="mono">{{ s.start_time|date:"D d.m · H:i" }}</span></a>{% endfor %}</div></section>{% endif %}
+
+<div class="split">
+<section class="grow stack">
+<form method="get" class="center filters"><label class="grow-label">Trainer<select name="trainer" onchange="this.form.submit()"><option value="">All trainers</option>{% for t in all_trainers %}<option value="{{ t.id }}" {% if trainer_id == t.id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></label>
+<label class="grow-label">Period<select name="days" onchange="this.form.submit()">{% for n in periods %}<option value="{{ n }}" {% if period == n %}selected{% endif %}>{{ n }} days</option>{% endfor %}</select></label></form>
+{% for g in groups %}<div class="stack gap8"><span class="tag">{{ g.day|date:"l, d.m" }}</span>
+{% for s in g.items %}<a class="cls clslink {% if s.status == 'cancelled' %}gone{% endif %}" href="{% url 'class_edit' s.id %}">
+<div class="when"><div class="num">{{ s.start_time|date:"H:i" }}</div><span class="tag">{{ s.duration_min }} min</span></div>
+<div class="what"><h3>{{ s.class_name }}</h3><p class="mute">{{ s.trainers_label }}{% if s.room %} · {{ s.room }}{% endif %}</p></div>
+<div class="seats">{% if s.status == "cancelled" %}<span class="pill">cancelled</span>{% elif s.blocked %}<span class="pill wait">needs a trainer</span>{% else %}<div class="between"><span class="tag">Places</span><span class="mono">{{ s.taken }} / {{ s.capacity }}</span></div>{% endif %}</div>
+</a>{% endfor %}</div>
+{% empty %}<p class="mute">No classes in this period. Create the first one.</p>{% endfor %}
+</section>
+
+<div class="side stack">
+<form method="post" class="form card">{% csrf_token %}<h2 class="h2">New class</h2>
+{% include "booking/_class_form.html" %}
+<label>Repeat<select name="repeat">{% for n in repeats %}<option value="{{ n }}" {% if form.repeat == n|stringformat:'s' %}selected{% endif %}>{% if n == 1 %}Only once{% else %}Every week · {{ n }} weeks{% endif %}</option>{% endfor %}</select></label>
+<button class="btn wide">Create class</button>
+<p class="mute" style="font-size:14px">The system checks that the trainer and the hall are free at this time.</p></form>
+
+<form method="post" action="{% url 'reassign' %}" class="form card">{% csrf_token %}<h2 class="h2">Replace a trainer</h2>
+<p class="mute" style="font-size:14px">A trainer is ill or left: all future classes go to another trainer. Classes where the new trainer is busy stay, you change them by hand.</p>
+<label>From<select name="from" required><option value="">Choose a trainer</option>{% for t in all_trainers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select></label>
+<label>To<select name="to" required><option value="">Choose a trainer</option>{% for t in trainers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select></label>
+<button class="btn ghost wide">Move classes</button></form>
+</div></div></div>{% endblock %}

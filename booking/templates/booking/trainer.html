@@ -1,7 +1,7 @@
 {% extends "booking/base.html" %}{% block title %}My classes · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
 <div class="split" style="align-items:flex-end"><h1 class="display grow">Attendance</h1><p class="side mute" style="font-size:18px">Attendance is marked by the pass scan at the front desk. Change it only if somebody came without a scan.</p></div>
 {% for s in sessions %}<section class="stack">
-<div class="card hot" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:baseline;padding:18px 24px"><h2 class="h2">{{ s.class_name }}</h2><strong>{{ s.start_time|date:"D d.m · H:i" }} · {{ s.room }} · {{ s.trainer }}</strong></div>
+<div class="card hot" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:baseline;padding:18px 24px"><h2 class="h2">{{ s.class_name }}</h2><strong>{{ s.start_time|date:"D d.m · H:i" }} · {{ s.room }} · {{ s.trainers_label }}</strong></div>
 {% for b in s.people %}<div class="cls" style="padding:14px 0">
 <strong class="what" style="font-size:19px">{{ b.user.get_full_name|default:b.user.username }}</strong>
 <span class="pill {% if b.status == 'attended' %}on{% elif b.status == 'no-show' %}wait{% endif %}">{{ b.status }}</span>{% if b.attendance_source %}<span class="tag">{{ b.get_attendance_source_display }}</span>{% endif %}

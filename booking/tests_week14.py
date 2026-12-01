@@ -75,3 +75,96 @@ class Week14Tests(Base):
         self.assertContains(self.client.get("/"), 'data-theme="dark"')
         self.client.get("/lang/ru/")
         self.assertContains(self.client.get("/"), "Светлая")
+
+    # ---------------- Ruslan: classes and trainers managed by the admin (FR29)
+    def class_data(self, **kw):
+        start = timezone.localtime() + timedelta(days=3)
+        data = {"class_name": "Boxing", "room": "Hall B", "day": start.date().isoformat(), "time": "18:00",
+                "duration_min": "60", "capacity": "10", "trainer": str(self.trainer.id), "repeat": "1"}
+        data.update(kw)
+        return data
+
+    def test_ruslan_FR29_admin_creates_class_every_week_with_co_trainer(self):
+        dan = Trainer.objects.create(full_name="Daniyar")
+        self.admin()
+        r = self.client.post("/classes/", {**self.class_data(repeat="4"), "co_trainers": [dan.id]}, follow=True)
+        self.assertContains(r, "Saved: 4 classes.")
+        boxing = ClassSession.objects.filter(class_name="Boxing").order_by("start_time")
+        self.assertEqual(boxing.count(), 4)
+        self.assertEqual((boxing[1].start_time - boxing[0].start_time).days, 7)
+        self.assertEqual(boxing[0].trainers_label(), "Aliya + Daniyar")
+        self.assertContains(self.client.get("/"), "Aliya + Daniyar")         # the schedule shows both trainers
+
+    def test_ruslan_FR29_trainer_and_hall_cannot_be_busy_twice(self):
+        self.admin()
+        self.client.post("/classes/", self.class_data())
+        r = self.client.post("/classes/", self.class_data(time="18:30", room="Hall C"), follow=True)
+        self.assertContains(r, "Aliya already has Boxing")
+        other = Trainer.objects.create(full_name="Daniyar")
+        r = self.client.post("/classes/", self.class_data(time="18:30", trainer=str(other.id)), follow=True)
+        self.assertContains(r, "Hall B is taken by Boxing")
+        self.assertEqual(ClassSession.objects.filter(class_name="Boxing").count(), 1)
+
+    def test_ruslan_FR29_change_trainer_notifies_members_and_trainers(self):
+        from .services import book_class
+        dan_user = self.new_user("dan@gym.kz", "trainer", "Daniyar Seitov")
+        dan = Trainer.objects.create(full_name="Daniyar Seitov", user=dan_user)
+        book_class(self.m[0], self.yoga.id)
+        self.admin()
+        local = timezone.localtime(self.yoga.start_time)
+        r = self.client.post(f"/classes/{self.yoga.id}/", {
+            "class_name": "Yoga", "room": "Hall A", "day": local.date().isoformat(), "time": f"{local:%H:%M}",
+            "duration_min": "60", "capacity": "3", "trainer": str(dan.id)}, follow=True)
+        self.assertContains(r, "Class saved.")
+        self.yoga.refresh_from_db()
+        self.assertEqual(self.yoga.trainer, dan)
+        self.assertTrue(self.m[0].notifications.filter(text__contains="trainer: Daniyar Seitov").exists())
+        self.assertTrue(dan_user.notifications.filter(text__startswith="New class for you: Yoga").exists())
+        self.client.login(username="dan@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/trainer/"), "Yoga")           # the new trainer sees the class
+
+    def test_ruslan_FR29_capacity_rules_and_waiting_list(self):
+        from .services import book_class, join_waitlist, save_class
+        for u in self.m:
+            book_class(u, self.yoga.id)
+        extra = self.member(9)
+        join_waitlist(extra, self.yoga.id)
+        admin = User.objects.create_superuser("admin", "admin@gym.kz", "admin12345")
+        data = {"class_name": "Yoga", "room": "Hall A", "start_time": self.yoga.start_time, "duration_min": 60,
+                "trainer": self.trainer.id, "capacity": 2}
+        self.assertEqual(self.err(save_class, admin, data, self.yoga.id), "CAPACITY_BELOW_BOOKED")
+        save_class(admin, {**data, "capacity": 4}, self.yoga.id)
+        self.assertTrue(extra.bookings.filter(session=self.yoga, status="booked").exists())   # queue got the place
+
+    def test_ruslan_FR29_cancel_class(self):
+        from .services import book_class
+        book_class(self.m[0], self.yoga.id)
+        self.admin()
+        r = self.client.post(f"/classes/{self.yoga.id}/", {"action": "cancel", "reason": "The trainer is ill"}, follow=True)
+        self.assertContains(r, "Class cancelled.")
+        self.assertEqual(self.m[0].bookings.get().status, "cancelled")
+        self.assertTrue(self.m[0].notifications.filter(text__contains="is cancelled. The trainer is ill").exists())
+        self.assertNotContains(self.client.get("/"), "Yoga")                # not in the schedule any more
+        self.assertEqual(self.err(book_class, self.m[1], self.yoga.id), "CLASS_CANCELLED")
+
+    def test_ruslan_FR29_blocked_trainer_classes_go_to_another(self):
+        t_user = self.new_user("aliya@gym.kz", "trainer", "Aliya")
+        Trainer.objects.filter(pk=self.trainer.pk).update(user=t_user)
+        dan = Trainer.objects.create(full_name="Daniyar")
+        t_user.is_active = False; t_user.save()
+        self.admin()
+        self.assertContains(self.client.get("/classes/"), "Needs a trainer")
+        r = self.client.post("/classes/reassign/", {"from": self.trainer.id, "to": dan.id}, follow=True)
+        self.assertContains(r, "Moved: 1 classes.")
+        self.yoga.refresh_from_db()
+        self.assertEqual(self.yoga.trainer, dan)
+        self.assertNotContains(self.client.get("/classes/"), "Needs a trainer")
+
+    def test_ruslan_FR29_only_admin_and_translation(self):
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertEqual(self.client.get("/classes/").status_code, 403)
+        self.admin()
+        self.client.get("/lang/ru/")
+        r = self.client.get("/classes/")
+        self.assertContains(r, "Новое занятие")
+        self.assertContains(self.client.get(f"/classes/{self.yoga.id}/"), "Отменить занятие")
