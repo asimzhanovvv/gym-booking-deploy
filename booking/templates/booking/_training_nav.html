@@ -1,0 +1,4 @@
+{# Askhat (week 14): one tab "Training" = group classes + personal training. sub = second line of links #}
+<div class="stack gap8 trainnav"><nav class="seg"><a href="{% url 'schedule' %}" class="{% if part == 'group' %}on{% endif %}">Group classes</a><a href="{% url 'workouts' %}" class="{% if part == 'personal' %}on{% endif %}">Personal · AI</a></nav>
+<nav class="subnav" aria-label="Section">{% if part == "group" %}<a href="{% url 'schedule' %}" class="{% if sub == 'all' %}on{% endif %}">All classes</a><a href="{% url 'my_bookings' %}" class="{% if sub == 'my' %}on{% endif %}">My bookings</a>
+{% else %}<a href="{% url 'workouts' %}" class="{% if sub == 'today' %}on{% endif %}">Today</a><a href="{% url 'workout_program' %}" class="{% if sub == 'program' %}on{% endif %}">Program</a><a href="{% url 'exercises' %}" class="{% if sub == 'library' %}on{% endif %}">Exercises</a>{% endif %}</nav></div>

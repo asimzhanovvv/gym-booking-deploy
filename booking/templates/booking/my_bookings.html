@@ -1,5 +1,5 @@
 {% extends "booking/base.html" %}{% block title %}My bookings · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
-<nav class="seg"><a href="{% url 'schedule' %}">All classes</a><a href="{% url 'my_bookings' %}" class="on">My bookings</a></nav>
+{% include "booking/_training_nav.html" with part="group" sub="my" %}
 <h1 class="display">My bookings</h1>
 {% if queue %}<section class="stack"><h2 class="h2">Waiting list</h2>
 {% for e in queue %}<article class="cls">

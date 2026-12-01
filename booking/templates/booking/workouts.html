@@ -1,24 +1,51 @@
-{% extends "booking/base.html" %}{% block title %}Workouts · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
-<h1 class="display mid">Workouts</h1>
-<div class="grid g3">
-<div class="kpi"><span class="tag">Your goal</span><div class="num" style="font-size:30px;text-transform:uppercase">{{ profile.get_goal_display|default:"Not set" }}</div></div>
-<div class="kpi"><span class="tag">Height</span><div class="num" style="font-size:30px">{% if profile.height_cm %}{{ profile.height_cm }} cm{% else %}Not set{% endif %}</div></div>
-<div class="kpi"><span class="tag">Weight</span><div class="num" style="font-size:30px">{% if profile.weight_kg %}{{ profile.weight_kg }} kg{% else %}Not set{% endif %}</div></div></div>
-{% if not profile.goal %}<div class="card dash"><p>Set your goal in the profile: the plan below is for "Stay fit" now.</p><a class="btn ghost" style="align-self:flex-start" href="{% url 'profile' %}?tab=edit">Update my data</a></div>{% endif %}
+{% extends "booking/base.html" %}{% block title %}Personal training · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+{% include "booking/_training_nav.html" with part="personal" sub="today" %}
 
-{% if plan %}<section class="stack"><div class="between"><h2 class="h2">Your week</h2>
-<span class="pill {% if plan.beginner %}wait{% else %}on{% endif %}">{% if plan.beginner %}beginner plan{% else %}full plan{% endif %}</span></div>
-<p class="mute">{% if plan.beginner %}Fewer than 4 gym days in 30 days: machines, dumbbells and bodyweight first.{% else %}Best exercises for your goal from our research table (tier 4-5 first).{% endif %}</p>
-<div class="grid g3">{% for d in plan.days %}<article class="card" id="{{ d.key }}"><span class="tag">Day {{ forloop.counter }}</span><h3 style="font-size:34px">{{ d.title }}</h3>
-<div class="list">{% for e in d.items %}<div class="stack gap8"><div class="between"><strong>{{ e.name }}</strong><span class="red" aria-label="tier {{ e.tier }} of 5">{% for i in "12345" %}{% if forloop.counter <= e.tier %}★{% else %}☆{% endif %}{% endfor %}</span></div><span class="mute mono" style="font-size:13px">{{ e.sets }}</span></div>{% endfor %}</div></article>{% endfor %}</div></section>
+{% if groups %}<section class="together"><div class="between"><div class="stack gap8"><span class="tag">Better together</span>
+<h2 class="h2">Try a group class</h2></div><svg width="40" height="40" aria-hidden="true" style="color:var(--red-hi)"><use href="#i-whistle"/></svg></div>
+<p class="mute">{% if profile.goal %}With a trainer and other people it is easier to keep going. These classes are soon and have free places, the first ones fit your goal.{% else %}With a trainer and other people it is easier to keep going. These classes are soon and have free places.{% endif %}</p>
+<div class="list">{% for s in groups %}<div class="between"><div class="stack" style="gap:2px"><strong>{{ s.class_name }}{% if s.fits %} <span class="pill on">fits your goal</span>{% endif %}</strong>
+<span class="mute">{{ s.start_time|date:"D d.m · H:i" }} · {{ s.trainer }} · {{ s.free }} places</span></div>
+<form method="post" action="{% url 'book' s.id %}">{% csrf_token %}<input type="hidden" name="back" value="{% url 'workouts' %}"><button class="btn sm">Book</button></form></div>{% endfor %}</div></section>{% endif %}
 
-<section class="card glass"><div class="between"><span class="tag">AI · QUAT Coach</span>{% if ai_on %}<span class="mono">{{ ai_left }}/3 today</span>{% endif %}</div>
-{% if advice %}<div style="white-space:pre-line">{{ advice.text }}</div><span class="mute" style="font-size:13px">{{ advice.created_at|date:"d.m H:i" }}</span>{% endif %}
-{% if ai_on %}<form method="post">{% csrf_token %}<button class="btn" {% if not ai_left %}disabled{% endif %}>{% if advice %}Ask again{% else %}Ask QUAT Coach{% endif %}</button></form>
-<p class="mute" style="font-size:14px">The coach sees your goal, height, weight, visits and streak and chooses only from our exercise list. It is not medical advice.</p>
-{% else %}<p class="mute">AI is not connected on this server yet. The plan above is built from the exercise research without AI.</p>{% endif %}</section>
+{% if done_today and not workout %}<section class="card wday done"><span class="tag">Today</span><h2 class="h2">Workout done ✓</h2>
+<p class="mute">{{ done_today.rating }} of 5 stars. The next workout will take your rating into account.</p>
+<a class="btn ghost" style="align-self:flex-start" href="?again=1">One more workout</a></section>
+{% elif workout %}<section class="card wday" id="today" data-id="{{ workout.id }}">
+<div class="between"><div class="stack gap8"><span class="tag">{% if workout.status == "started" %}In progress{% else %}Workout of the day{% endif %} · {{ program.get_split_display }}</span>
+<h2 class="h2">{{ day_title }}</h2></div>
+<span class="pill {% if beginner %}wait{% else %}on{% endif %}">{% if beginner %}beginner{% else %}{{ profile.get_goal_display|default:"Stay fit" }}{% endif %}</span></div>
+<p class="mute">{% if workout.note %}{{ workout.note }}{% elif beginner %}Chosen for your goal from our research table: your favorites more often, exercises of the last workout less often, no barbell while you are a beginner.{% else %}Chosen for your goal from our research table: your favorites more often, exercises of the last workout less often.{% endif %}</p>
+{% if workout.status == "started" %}<div class="bar" aria-hidden="true"><i id="wbar" style="width:0"></i></div>{% endif %}
+<ol class="exlist {% if workout.status == 'started' %}run{% endif %}">{% for e in items %}<li class="{% if e.done %}done{% endif %}" data-i="{{ e.i }}">
+{% if e.photo %}<img src="/static/booking/ex/{{ e.photo }}" alt="" loading="lazy" width="72" height="48">{% endif %}
+<div class="stack" style="gap:2px;flex:1;min-width:0"><strong>{{ e.name }}</strong><span class="mute mono" style="font-size:13px">{{ e.sets }}</span></div>
+{% if workout.status == "started" %}<button type="button" class="tick" aria-label="Done"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7"/></svg></button>{% endif %}
+</li>{% endfor %}</ol>
+{% if workout.status == "planned" %}<form method="post" action="{% url 'workout_action' workout.id 'start' %}">{% csrf_token %}<button class="btn wide">Start workout</button></form>
+{% else %}<button type="button" class="btn wide" id="finishbtn">Finish workout</button>{% endif %}
+</section>
 
-<section class="stack"><h2 class="h2">Top exercises for your goal</h2>
-<div class="scroll"><table><tr><th>Exercise</th><th>Group</th><th>Rating</th></tr>
-{% for e in top %}<tr><td><strong>{{ e.name }}</strong></td><td>{{ e.group }}</td><td class="red">{% for i in "12345" %}{% if forloop.counter <= e.tier %}★{% else %}☆{% endif %}{% endfor %}</td></tr>{% endfor %}</table></div></section>{% endif %}
-</div>{% endblock %}
+{% if workout.status == "started" %}<dialog class="sheet glass" id="rate"><form method="post" action="{% url 'workout_action' workout.id 'finish' %}" class="form">{% csrf_token %}
+<span class="tag">Workout finished</span><h2 class="h2">How was it?</h2>
+<div class="stars" role="radiogroup" aria-label="Rating">{% for n in "12345" %}<label><input type="radio" name="rating" value="{{ n }}" required><span aria-hidden="true">★</span><b class="sr">{{ n }}</b></label>{% endfor %}</div>
+<label>Comment · optional<input name="comment" maxlength="300" placeholder="Too easy, knee hurt, loved the rows..."></label>
+<button class="btn wide">Save</button><button type="button" class="btn ghost wide" id="ratecancel">Not yet</button></form></dialog>{% endif %}
+{% endif %}
+
+<section class="grid g3">
+<a class="kpi" style="text-decoration:none" href="{% url 'workout_program' %}"><span class="tag">Program</span><div class="num" style="font-size:28px;text-transform:uppercase">{{ program.get_split_display }}</div><span class="mute">{{ program.days_per_week }} days a week</span></a>
+<a class="kpi" style="text-decoration:none" href="{% url 'exercises' %}?fav=1"><span class="tag">Favorite exercises</span><div class="num">{{ favorites }}</div><span class="mute">More often in your workouts</span></a>
+<a class="kpi" style="text-decoration:none" href="{% url 'profile' %}?tab=edit"><span class="tag">Your goal</span><div class="num" style="font-size:28px;text-transform:uppercase">{{ profile.get_goal_display|default:"Not set" }}</div><span class="mute">Change in the profile</span></a>
+</section>
+</div>
+{% if workout.status == "started" %}<script>
+(function(){var box=document.getElementById('today'),list=box.querySelectorAll('.exlist li'),bar=document.getElementById('wbar');
+var token='{{ csrf_token }}',url='{% url "workout_action" workout.id "item" %}';
+function progress(){var d=box.querySelectorAll('.exlist li.done').length;bar.style.width=(100*d/list.length)+'%';}
+progress();
+list.forEach(function(li){li.addEventListener('click',function(){li.classList.toggle('done');progress();
+var b=new FormData();b.append('i',li.dataset.i);fetch(url,{method:'POST',body:b,headers:{'X-CSRFToken':token,'X-Requested-With':'fetch'}});});});
+var dlg=document.getElementById('rate');document.getElementById('finishbtn').addEventListener('click',function(){dlg.showModal();});
+document.getElementById('ratecancel').addEventListener('click',function(){dlg.close();});})();
+</script>{% endif %}{% endblock %}

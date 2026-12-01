@@ -46,6 +46,25 @@ class Base(TestCase):
         return c.exception.code
 
 
+    ALLOWED = {"English", "QUAT", "Email", "EN", "RU", "BIS", "Aliya", "Monthly", "Yoga", "Member"}
+
+    def untranslated(self, urls, lang):
+        """Texts on the pages that are still in English (same idea as Askhat's week 13 test)."""
+        import re
+        self.client.get(f"/lang/{lang}/")
+        left = set()
+        for url in urls:
+            html = self.client.get(url).content.decode()
+            html = re.sub(r"<script.*?</script>|<svg.*?</svg>", "", html, flags=re.S)
+            for text in re.findall(r">([^<>]+)<|placeholder=\"([^\"]+)\"", html):
+                for part in " ".join(text).split(" · "):
+                    part = part.strip()
+                    if (re.search(r"[A-Za-z]{3,}", re.sub(r"iPhone|Android|QUAT|free-exercise-db|AI|QR", "", part))
+                            and part not in self.ALLOWED and "@" not in part):
+                        left.add((url, part))
+        return left
+
+
 class Week14Tests(Base):
     # ---------------- Radmir: language is not lost, light theme (FR28)
     def test_radmir_FR28_language_survives_logout_and_login(self):
@@ -252,3 +271,78 @@ class Week14Tests(Base):
         self.assertContains(r, "Not in the gym yet")
         self.assertContains(r, "of 2 in the gym")
         self.assertContains(r, "My classes")
+
+    # ---------------- Askhat: exercise library and favorites (FR31)
+    def test_askhat_FR31_library_has_all_exercises_with_photo_and_description(self):
+        from .ai_prompts import load_exercises
+        from pathlib import Path
+        rows = load_exercises()["exercises"]
+        self.assertEqual(len(rows), 45)
+        static = Path(__file__).resolve().parent / "static" / "booking" / "ex"
+        for e in rows:
+            self.assertTrue((static / e["photo"]).exists(), e["id"])
+            self.assertEqual(set(e["desc"]), {"en", "ru", "kk", "zh"}, e["id"])
+            self.assertTrue(e["muscles"], e["id"])
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.get("/workouts/exercises/")
+        self.assertEqual(r.content.decode().count('class="excard"'), 45)
+        self.assertContains(r, "/static/booking/ex/back_squat.webp")
+
+    def test_askhat_FR31_favorite_toggle_and_more_often_in_workout(self):
+        from . import workout_plan as wp
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.post("/workouts/favorite/leg_extension/", HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(r.json(), {"ok": True, "fav": True})
+        self.assertEqual(self.client.post("/workouts/favorite/nope/", HTTP_X_REQUESTED_WITH="fetch").status_code, 404)
+        p = wp.scores(self.m[0], "muscle")
+        self.m[0].favorites.all().delete()
+        self.assertGreater(p["leg_extension"] - wp.scores(self.m[0], "muscle")["leg_extension"], 7)
+
+    # ---------------- Askhat: personal workout of the day, program, rating (FR32)
+    def test_askhat_FR32_program_recommendation(self):
+        from .workout_plan import recommend_split
+        self.assertEqual([recommend_split(d) for d in (2, 3, 4, 5, 6)], ["full", "full", "upper_lower", "ppl", "ppl"])
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/workouts/program/?days=5"), "Push / pull / legs")
+        self.client.post("/workouts/program/", {"days": "4", "split": "upper_lower"})
+        p = self.m[0].program
+        self.assertEqual((p.days_per_week, p.split), (4, "upper_lower"))
+        self.assertContains(self.client.get("/workouts/"), "Upper body")
+
+    def test_askhat_FR32_start_tick_finish_and_next_day_is_different(self):
+        from . import workout_plan as wp
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/workouts/"), "Full body A")
+        w = self.m[0].workouts.get()
+        first = [i["id"] for i in w.items]
+        self.assertEqual(len(first), len(set(first)))
+        self.assertTrue(all(wp.exercises_by_id()[i]["equipment"] != "barbell" for i in first))   # beginner: no barbell
+        self.client.post(f"/workouts/{w.id}/start/")
+        r = self.client.post(f"/workouts/{w.id}/item/", {"i": "0"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(r.json()["done"], 1)
+        r = self.client.post(f"/workouts/{w.id}/finish/", {"rating": "9"}, follow=True)
+        self.assertContains(r, "Choose from 1 to 5 stars")
+        r = self.client.post(f"/workouts/{w.id}/finish/", {"rating": "5", "comment": "great"}, follow=True)
+        self.assertContains(r, "Workout done")
+        w.refresh_from_db()
+        self.assertEqual((w.status, w.rating), ("finished", 5))
+        self.assertEqual(wp.next_program_day(self.m[0], wp.get_program(self.m[0])), "full_b")
+        nxt = wp.build_day(self.m[0], "full_a")                    # variety: last exercises lose points
+        self.assertLess(len(set(first) & {i["id"] for i in nxt}), len(first))
+
+    def test_askhat_FR32_group_classes_suggested_first(self):
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.get("/workouts/")
+        self.assertContains(r, "Try a group class")
+        self.assertContains(r, "Yoga")
+        r = self.client.post(f"/book/{self.yoga.id}/", {"back": "/workouts/"})
+        self.assertRedirects(r, "/workouts/", fetch_redirect_response=False)
+
+    def test_askhat_FR32_training_pages_translated(self):
+        from .workout_plan import start_workout, today_workout
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        start_workout(self.m[0], today_workout(self.m[0]).id)
+        urls = ["/", "/my/", "/workouts/", "/workouts/program/", "/workouts/program/?days=5", "/workouts/exercises/"]
+        for lang in ("ru", "kk", "zh"):
+            with self.subTest(lang=lang):
+                self.assertEqual({p for _, p in self.untranslated(urls, lang) if "QUAT" not in p}, set())

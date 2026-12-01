@@ -1,0 +1,30 @@
+{% extends "booking/base.html" %}{% block title %}Exercises · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+{% include "booking/_training_nav.html" with part="personal" sub="library" %}
+<div class="between" style="align-items:flex-end"><div class="stack gap8"><span class="tag">Sorted for your goal · {{ goal }}</span><h1 class="display mid">Exercises</h1></div>
+<span class="mute"><span id="favn">{{ fav_count }}</span> favorites · the AI trainer gives them more often</span></div>
+<div class="stack gap8 exfilter">
+<div class="center"><input type="search" id="exq" placeholder="Search an exercise" aria-label="Search" style="flex:1 1 220px">
+<label class="grow-label" style="flex:0 1 220px"><select id="exeq" aria-label="Equipment"><option value="">Any equipment</option>{% for k, v in equipment.items %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label></div>
+<div class="chips" id="exgroups"><button type="button" class="fchip on" data-g="">All</button>{% for k, v in groups.items %}<button type="button" class="fchip" data-g="{{ k }}">{{ v }}</button>{% endfor %}<button type="button" class="fchip heartchip" data-fav="1">♥ Favorites</button></div></div>
+<div class="exgrid" id="exgrid">{% for e in rows %}<article class="excard" data-g="{{ e.group }}" data-eq="{{ e.equipment }}" data-fav="{% if e.fav %}1{% endif %}" data-name="{{ e.name|lower }}">
+<div class="exphoto">{% if e.photo %}<img src="/static/booking/ex/{{ e.photo }}" alt="{{ e.name }}" loading="lazy">{% endif %}
+<form method="post" action="{% url 'favorite' e.id %}" class="favform">{% csrf_token %}<button class="heart {% if e.fav %}on{% endif %}" aria-label="Favorite" aria-pressed="{% if e.fav %}true{% else %}false{% endif %}">♥</button></form></div>
+<div class="stack gap8" style="padding:16px 18px 20px"><div class="between"><span class="tag">{{ e.group_label }} · {{ e.equipment_label }}</span><span class="red" aria-label="tier {{ e.tier }} of 5">{% for i in "12345" %}{% if forloop.counter <= e.tier %}★{% else %}☆{% endif %}{% endfor %}</span></div>
+<h3 style="font-size:22px;line-height:1.1">{{ e.name }}</h3><p class="mute" style="font-size:15px">{{ e.desc }}</p>
+<div class="chips">{% for m in e.muscles %}<span class="mchip">{{ m }}</span>{% endfor %}{% if e.level %}<span class="mchip lv">{{ e.level }}</span>{% endif %}</div></div></article>{% endfor %}</div>
+<p class="mute" id="exnone" hidden>Nothing found. Try another word.</p>
+<div class="card dash" id="favnone" hidden><strong>No favorite exercises yet</strong><p class="mute">Tap ♥ on a photo to add an exercise. Tap it again to remove. The AI trainer gives favorites more often.</p></div>
+<p class="tag">Photos: free-exercise-db · public domain</p>
+</div>
+<script>
+(function(){var q=document.getElementById('exq'),eq=document.getElementById('exeq'),g='',fav=false,cards=document.querySelectorAll('.excard');
+function run(){var t=q.value.trim().toLowerCase(),n=0;cards.forEach(function(c){var ok=(!g||c.dataset.g===g)&&(!eq.value||c.dataset.eq===eq.value)&&(!fav||c.dataset.fav)&&(!t||c.dataset.name.indexOf(t)>=0);c.hidden=!ok;if(ok)n++;});
+var empty=n===0&&fav&&!t&&!g&&!eq.value;document.getElementById('favnone').hidden=!empty;document.getElementById('exnone').hidden=n>0||empty;}
+q.addEventListener('input',run);
+if(new URLSearchParams(location.search).get('fav')){fav=true;document.querySelector('.heartchip').classList.add('on');run();}  /* "Favorite exercises" card: manage the list */eq.addEventListener('change',run);
+document.querySelectorAll('#exgroups .fchip').forEach(function(b){b.addEventListener('click',function(){
+if(b.dataset.fav){fav=!fav;b.classList.toggle('on',fav);}else{g=b.dataset.g;document.querySelectorAll('#exgroups .fchip:not([data-fav])').forEach(function(x){x.classList.toggle('on',x===b);});}run();});});
+document.querySelectorAll('.favform').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var btn=f.querySelector('.heart'),card=f.closest('.excard');
+fetch(f.action,{method:'POST',body:new FormData(f),headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.json();}).then(function(d){if(!d.ok)return;
+btn.classList.toggle('on',d.fav);btn.setAttribute('aria-pressed',d.fav);card.dataset.fav=d.fav?'1':'';var n=document.getElementById('favn');n.textContent=(+n.textContent)+(d.fav?1:-1);run();});});});})();
+</script>{% endblock %}

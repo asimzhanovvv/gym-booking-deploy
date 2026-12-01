@@ -6,7 +6,7 @@
 <div class="center"><a class="btn" href="{% url 'register' %}">Join the gym</a><a class="btn ghost" href="{% url 'plans' %}">See plans</a></div>
 </div></section>{% endif %}{% endblock %}
 {% block content %}<div class="stack gap40">
-{% if role == "member" %}<nav class="seg"><a href="{% url 'schedule' %}" class="on">All classes</a><a href="{% url 'my_bookings' %}">My bookings</a></nav>{% endif %}
+{% if role == "member" %}{% include "booking/_training_nav.html" with part="group" sub="all" %}{% endif %}
 <div class="between" style="align-items:flex-end">
 <div class="stack gap8"><span class="tag">Group classes · booked separately from gym entry</span><h2 class="{% if role == 'guest' %}h2{% else %}display{% endif %}">Classes</h2></div>
 <form method="get" class="center" role="search" style="flex:1 1 320px;max-width:520px">

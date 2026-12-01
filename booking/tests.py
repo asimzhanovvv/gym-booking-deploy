@@ -656,24 +656,23 @@ class GymTests(TestCase):
                 def __exit__(self, *a): return False
                 def read(self): return json.dumps({"content": [{"type": "text", "text": "Day 1: Push-ups 3 x 12"}]}).encode()
             with mock.patch("urllib.request.urlopen", return_value=Fake()) as call:
-                self.client.login(username="m1@gym.kz", password="gym12345")
+                # week 14: the Workouts page changed (Askhat), the coach is checked directly
                 for i in range(3):
-                    self.client.post("/workouts/")
-                r = self.client.post("/workouts/", follow=True)
-                self.assertContains(r, "Daily limit reached")
+                    ai_coach.ask_ai(self.m[0], "en", 0)
+                with self.assertRaisesRegex(RuntimeError, "Daily limit reached"):
+                    ai_coach.ask_ai(self.m[0], "en", 0)
                 self.assertEqual(call.call_count, 3)
                 sent = json.loads(call.call_args[0][0].data)
                 self.assertIn("Use ONLY exercises from the EXERCISES list", sent["system"])
             self.assertEqual(self.m[0].ai_advice.count(), 3)
-            self.assertContains(self.client.get("/workouts/"), "Day 1: Push-ups")
         finally:
             del os.environ["ANTHROPIC_API_KEY"]
 
     def test_radmir_FR21_without_key_plan_still_shown(self):
         self.client.login(username="m1@gym.kz", password="gym12345")
         r = self.client.get("/workouts/")
-        self.assertContains(r, "AI is not connected on this server yet")
-        self.assertContains(r, 'id="push"')
+        self.assertContains(r, "Start workout")               # week 14: workout of the day without AI
+        self.assertContains(r, 'class="exlist')
 
 
     # ---------------- Askhat: Kazakh and Chinese (FR-16, week 13)

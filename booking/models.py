@@ -294,6 +294,48 @@ class ScanLog(models.Model):
         ordering = ["-created_at"]
 
 
+class FavoriteExercise(models.Model):
+    """Askhat (week 14): exercises the member likes (heart in the library). The AI trainer gives them more often."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favorites")
+    exercise = models.CharField(max_length=40)              # id from booking/data/exercises.json
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "exercise"], name="uq_favorite_once")]
+
+
+class TrainingProgram(models.Model):
+    """Askhat (week 14): how the member trains alone: days per week and the type of program."""
+    SPLITS = [("full", "Full body"), ("upper_lower", "Upper / lower"), ("ppl", "Push / pull / legs")]
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="program")
+    days_per_week = models.PositiveSmallIntegerField(default=3)
+    split = models.CharField(max_length=12, choices=SPLITS, default="full")
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class WorkoutSession(models.Model):
+    """Askhat (week 14): one personal workout. "planned" = suggestion of the day, "started" = the member pressed
+    Start, "finished" = done and rated. The exercises and the rating are used for the next suggestions."""
+    STATUS = [("planned", "planned"), ("started", "started"), ("finished", "finished")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workouts")
+    day = models.DateField()
+    program_day = models.CharField(max_length=20)            # full_a / upper / lower / push / pull / legs
+    items = models.JSONField(default=list)                    # [{"id": "push_up", "sets": "3 x 10-12", "done": false}]
+    status = models.CharField(max_length=10, choices=STATUS, default="planned")
+    source = models.CharField(max_length=10, default="plan")  # plan = our algorithm, ai = AI trainer
+    note = models.CharField(max_length=300, blank=True)       # explanation shown to the member
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    rating = models.PositiveSmallIntegerField(null=True, blank=True)       # 1..5 stars after the workout
+    comment = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-day", "-created_at"]
+        constraints = [models.CheckConstraint(condition=Q(rating__isnull=True) | Q(rating__gte=1, rating__lte=5),
+                                              name="workout_rating_1_5")]
+
+
 class LoginAttempt(models.Model):
     """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
     username = models.CharField(max_length=150, db_index=True)       # email that was typed

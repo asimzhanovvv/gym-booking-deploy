@@ -14,8 +14,9 @@ LANGUAGES = [("en", "EN", "English"), ("ru", "RU", "Русский"), ("kk", "KZ
 
 # (url name, label, icon, big center button, url names that light this tab)
 TABS = {
-    "member": [("home", "Home", "mark", False, ("home", "workouts", "trainers")),
-               ("schedule", "Classes", "cal", False, ("schedule", "my_bookings")),
+    # week 14 · Askhat: group classes and personal (AI) training in one tab "Training"
+    "member": [("home", "Home", "mark", False, ("home", "trainers")),
+               ("schedule", "Training", "dumbbell", False, ("schedule", "my_bookings", "workouts", "workout_program", "exercises")),
                ("pass", "Pass", "qr", True, ("pass",)),
                ("flames", "Flames", "flame", False, ("flames",)),
                ("profile", "Profile", "user", False, ("profile", "plans", "checkout", "notifications", "password_change"))],

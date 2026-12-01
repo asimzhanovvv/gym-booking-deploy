@@ -163,7 +163,8 @@ def book_view(request, session_id):
                 return redirect("plans")
             if e.code == "CLASS_FULL":
                 messages.info(request, "You can join the waiting list. If somebody cancels, you are booked automatically.")
-    return redirect("schedule")
+    back = request.POST.get("back", "")
+    return redirect(back if back.startswith("/") and not back.startswith("//") else "schedule")   # week 14: from Workouts
 
 
 # ---------------------------------------------------------------- Radmir (week 13): waiting list, notifications
@@ -388,25 +389,107 @@ def trainers_view(request):
     return render(request, "booking/trainers.html", {"trainers": trainers})
 
 
-@login_required
+@role_required("member")
 def workouts_view(request):
-    """Radmir (week 13): plan for the goal from Askhat's exercise research + optional AI coach."""
-    from . import ai_coach
-    profile = getattr(request.user, "profile", None)
+    """Askhat (week 14): personal training, tab "Today": group classes that fit (better together), the workout
+    of the day from the research table, start -> tick exercises -> finish with 1-5 stars."""
+    from . import workout_plan as wp
     lang = get_lang(request)
-    if request.method == "POST" and profile:
-        try:
-            ai_coach.ask_ai(request.user, lang, gamification.streak(request.user))
-            messages.success(request, "QUAT Coach answered.")
-        except RuntimeError as e:
-            messages.error(request, str(e))
-        return redirect("workouts")
-    ctx = {"profile": profile}
-    if profile:
-        ctx.update({"plan": ai_coach.build_plan(profile, lang), "top": ai_coach.top_exercises(profile.goal, lang),
-                    "advice": request.user.ai_advice.first(), "ai_on": ai_coach.ai_enabled(),
-                    "ai_left": max(ai_coach.DAILY_LIMIT - ai_coach.answers_today(request.user), 0)})
+    done_today = request.user.workouts.filter(day=timezone.localdate(), status="finished").first()
+    open_today = request.user.workouts.filter(day=timezone.localdate()).exclude(status="finished").first()
+    workout = open_today or (None if done_today and not request.GET.get("again") else wp.today_workout(request.user))
+    program = wp.get_program(request.user)
+    ctx = {"profile": request.user.profile, "workout": workout, "done_today": done_today, "program": program,
+           "day_title": wp.DAY_TITLE.get(workout.program_day, "") if workout else "",
+           "items": wp.describe(workout.items, lang) if workout else [],
+           "groups": wp.group_suggestions(request.user), "beginner": wp.visits_30(request.user) < wp.BEGINNER_VISITS,
+           "favorites": request.user.favorites.count()}
+    if workout:
+        ctx["done_count"] = sum(1 for i in ctx["items"] if i["done"])
     return render(request, "booking/workouts.html", ctx)
+
+
+@role_required("member")
+def workout_action(request, workout_id, action):
+    """start / item (tick one exercise) / finish (stars + comment). fetch() gets JSON, a normal form gets a redirect."""
+    from django.http import JsonResponse
+    from . import workout_plan as wp
+    if request.method != "POST":
+        return redirect("workouts")
+    ajax = request.headers.get("x-requested-with") == "fetch"
+    if action == "start":
+        wp.start_workout(request.user, workout_id)
+    elif action == "item":
+        w = wp.toggle_item(request.user, workout_id, to_int(request.POST.get("i")) or 0)
+        if ajax:
+            return JsonResponse({"ok": bool(w), "done": sum(1 for i in w.items if i.get("done")) if w else 0})
+    elif action == "finish":
+        try:
+            if wp.finish_workout(request.user, workout_id, request.POST.get("rating"), request.POST.get("comment")):
+                messages.success(request, "Workout saved. Your rating helps to choose the next one.")
+        except ValueError as e:
+            messages.error(request, str(e))
+    return redirect("workouts")
+
+
+@role_required("member")
+def program_view(request):
+    """Askhat (week 14): days per week -> type of program (the code recommends one)."""
+    from . import workout_plan as wp
+    program = wp.get_program(request.user)
+    if request.method == "POST":
+        days = to_int(request.POST.get("days")) or program.days_per_week
+        program.days_per_week = min(max(days, 2), 6)
+        split = request.POST.get("split")
+        program.split = split if split in wp.SPLIT_DAYS else wp.recommend_split(program.days_per_week)
+        program.save()
+        request.user.workouts.filter(status="planned").delete()        # the suggestion of today follows the new program
+        messages.success(request, "Program saved.")
+        return redirect("workout_program")
+    days = to_int(request.GET.get("days")) or program.days_per_week
+    days = min(max(days, 2), 6)
+    split = request.GET.get("split") if request.GET.get("split") in wp.SPLIT_DAYS else (
+        program.split if days == program.days_per_week else wp.recommend_split(days))
+    preview = type(program)(user=request.user, days_per_week=days, split=split)
+    return render(request, "booking/workout_program.html", {
+        "program": program, "days": days, "split": split, "recommended": wp.recommend_split(days),
+        "splits": type(program).SPLITS, "week": wp.week_plan(request.user, preview), "day_range": range(2, 7)})
+
+
+@role_required("member")
+def exercises_view(request):
+    """Askhat (week 14): library of all exercises: photo, description, muscles, filters, favorites."""
+    from .ai_prompts import load_exercises
+    from . import workout_plan as wp
+    lang = get_lang(request)
+    goal = request.user.profile.goal or "fit"
+    fav = set(request.user.favorites.values_list("exercise", flat=True))
+    rows = []
+    for e in sorted(load_exercises()["exercises"], key=lambda e: (-e["tier"][goal], e["name"]["en"])):
+        rows.append({"id": e["id"], "name": e["name"].get(lang) or e["name"]["en"], "group": e["group"],
+                     "group_label": wp.GROUP_LABEL[e["group"]], "equipment": e["equipment"],
+                     "equipment_label": wp.EQUIPMENT_LABEL[e["equipment"]], "level": e.get("level", ""),
+                     "tier": e["tier"][goal], "photo": e.get("photo"), "fav": e["id"] in fav,
+                     "desc": (e.get("desc") or {}).get(lang) or (e.get("desc") or {}).get("en", ""),
+                     "muscles": [wp.MUSCLE_LABEL.get(m, m) for m in e.get("muscles", [])]})
+    return render(request, "booking/exercises.html", {
+        "rows": rows, "groups": wp.GROUP_LABEL, "equipment": wp.EQUIPMENT_LABEL, "fav_count": len(fav),
+        "goal": request.user.profile.get_goal_display() or "Stay fit"})
+
+
+@role_required("member")
+def favorite_view(request, exercise_id):
+    from django.http import JsonResponse
+    from . import workout_plan as wp
+    if request.method != "POST":
+        return redirect("exercises")
+    try:
+        on = wp.toggle_favorite(request.user, exercise_id)
+    except ValueError as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=404)
+    if request.headers.get("x-requested-with") == "fetch":
+        return JsonResponse({"ok": True, "fav": on})
+    return redirect("exercises")
 
 
 # ---------------------------------------------------------------- trainer: own classes, attendance
