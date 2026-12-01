@@ -10,6 +10,35 @@
     addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
   }
 
+  /* week 14: open tabs at once. The server is far away (0.3-0.5 s a page), so the service worker loads the
+     other tabs while the member looks at this one, and the tab under the finger as soon as it is touched.
+     sw.js keeps every answer only for a short time and throws all of them away after any form. */
+  function warm(href, ttl) {
+    var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!sw || !href || href === location.href) return;
+    sw.postMessage({ prefetch: href, ttl: ttl || 10000 });
+  }
+  window.quatWarm = warm;
+  var conn = navigator.connection;
+  if (!(conn && (conn.saveData || /2g/.test(conn.effectiveType || '')))) {
+    addEventListener('load', function () {
+      setTimeout(function () {
+        var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1); };
+        idle(function () {
+          var seen = {};
+          document.querySelectorAll('.tabbar a, .deskbar a').forEach(function (a) {
+            if (!seen[a.href] && !a.classList.contains('on')) { seen[a.href] = 1; warm(a.href, 45000); }
+          });
+        });
+      }, 1200);
+    });
+  }
+  document.querySelectorAll('.deskbar a').forEach(function (a) {          // computer: on mouse hover
+    var t = 0;
+    a.addEventListener('mouseenter', function () { t = setTimeout(function () { warm(a.href, 15000); }, 60); });
+    a.addEventListener('mouseleave', function () { clearTimeout(t); });
+  });
+
   /* ---------- 2. tab bar with a draggable glass lens (phones and tablets) ----------
      week 14: smooth on phones. The sizes are measured once when the finger touches the bar, the lens moves
      with translate3d once per frame (requestAnimationFrame) and without CSS transition while dragging,
@@ -53,9 +82,7 @@
     }
     var hovered = null, preTimer = 0;
     function prefetch(a) {                         // start loading the page before the finger is released
-      if (!a || a === current) return;
-      var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
-      if (sw) sw.postMessage({ prefetch: a.href });
+      if (a && a !== current) warm(a.href, 10000);
     }
     function hover(t) {
       if (t === hovered) return;
