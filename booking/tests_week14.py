@@ -233,3 +233,22 @@ class Week14Tests(Base):
         r = self.client.post("/gate/check/", {"code": qr_payload(self.m[0].profile)}).json()
         self.assertTrue(r["title"].startswith("Добро пожаловать, "))
         self.assertEqual(r["detail"], "Посещение засчитано")
+
+    # ---------------- Radmir: trainer sees who is in the gym by the scan (FR35)
+    def test_radmir_FR35_trainer_sees_scanned_people_at_once(self):
+        from .models import Booking
+        from .services import check_in
+        t_user = self.new_user("aliya@gym.kz", "trainer", "Aliya")
+        Trainer.objects.filter(pk=self.trainer.pk).update(user=t_user)
+        evening = ClassSession.objects.create(trainer=self.trainer, class_name="Stretching", capacity=5,
+                                              start_time=timezone.now() + timedelta(hours=5))
+        for u in self.m[:2]:
+            Booking.objects.create(user=u, session=evening)
+        desk = self.new_user("desk@gym.kz", "reception", "Front Desk")
+        check_in(desk, self.m[0].profile.code)              # 5 hours before the class: status is still "booked"
+        self.client.login(username="aliya@gym.kz", password="gym12345")
+        r = self.client.get("/trainer/")
+        self.assertContains(r, "In the gym · scan")
+        self.assertContains(r, "Not in the gym yet")
+        self.assertContains(r, "of 2 in the gym")
+        self.assertContains(r, "My classes")

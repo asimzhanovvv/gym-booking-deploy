@@ -2,13 +2,13 @@
    our own code: dark base, red accent, Oswald poster type, Liquid Glass bars */
 :root{--bg:#0B0B0C;--panel:#151517;--panel2:#1D1D20;--line:#2A2A2E;--edge:#4A4A50;--text:#F4F1EC;--mute:#A39E96;
 --red:#D7192A;--red-hi:#FF4655;--flame:linear-gradient(160deg,#FFB547 0%,#FF5A36 45%,#D7192A 100%);
---glass:rgba(32,32,36,.55);--glass-line:rgba(255,255,255,.14);--glass-hi:rgba(255,255,255,.22);
+--glass:rgba(30,30,34,.74);--glass-line:rgba(255,255,255,.14);--glass-hi:rgba(255,255,255,.22);
 --soft:rgba(255,255,255,.07);--soft2:rgba(255,255,255,.12);--on-text:#0B0B0C;--topbg:rgba(11,11,12,.72);--popbg:rgba(24,24,28,.86);
 --tab:#D9D5CE;--tab-on:#fff;--lensbg:rgba(255,255,255,.13);--lenshi:rgba(255,255,255,.28);--shadow:rgba(0,0,0,.45);--thumb:#3A3A40;--picked:#2A0C10;--good:#1FA463;
 --r:24px;--r-sm:16px;--display:'Oswald','Arial Narrow',Impact,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
 /* Radmir (week 14): light theme = the same design with other values of the variables above */
 html[data-theme=light]{color-scheme:light;--bg:#F4F2EE;--panel:#FFFFFF;--panel2:#ECE9E4;--line:#DEDAD3;--edge:#B9B3AA;--text:#141416;--mute:#68635C;
---red:#D7192A;--red-hi:#C01322;--glass:rgba(255,255,255,.62);--glass-line:rgba(20,20,22,.10);--glass-hi:rgba(255,255,255,.95);
+--red:#D7192A;--red-hi:#C01322;--glass:rgba(255,255,255,.8);--glass-line:rgba(20,20,22,.10);--glass-hi:rgba(255,255,255,.95);
 --soft:rgba(20,20,22,.05);--soft2:rgba(20,20,22,.09);--on-text:#FFFFFF;--topbg:rgba(244,242,238,.78);--popbg:rgba(255,255,255,.9);
 --tab:#4A4640;--tab-on:#0B0B0C;--lensbg:rgba(20,20,22,.07);--lenshi:rgba(255,255,255,.9);--shadow:rgba(40,30,20,.16);--thumb:#C9C3BA;--picked:#FDE8EA;--good:#13834D}
 html{color-scheme:dark}
@@ -31,7 +31,7 @@ main{flex:1 0 auto;padding:32px 0 140px}
 .mono{font-family:var(--mono);font-weight:700}
 
 /* ---------- Liquid Glass: translucent, blurred, light edge on top ---------- */
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);   /* week 14: a bit matte */
 border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),0 12px 40px var(--shadow)}
 
 /* header: logo, language, notifications, account. Navigation is ONLY the tab bar below. */
@@ -141,6 +141,21 @@ radial-gradient(900px 520px at 88% 30%,#7A0F19,transparent 70%),#0B0B0C}
 .hero .ghostword{position:absolute;right:-20px;bottom:-40px;font:700 260px/1 var(--display);color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.08);text-transform:uppercase;pointer-events:none;white-space:nowrap}
 .band{background:linear-gradient(90deg,#0B0B0C 20%,rgba(11,11,12,.5)),var(--photo) right 25%/cover no-repeat,radial-gradient(700px 300px at 90% 0,#7A0F19,transparent 70%);border-bottom:1px solid var(--line);padding:40px 0}
 .band.m{--photo:url('img/hero-m.jpg')}.band.f{--photo:url('img/hero-f.jpg')}
+
+/* Radmir (week 14): trainer's live list of a class */
+.roster{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.roster.live{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.roster header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:22px 24px;border-bottom:1px solid var(--line)}
+.roster .count{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.roster .count .num{font-size:44px}
+.people{display:flex;flex-direction:column}
+.person{display:flex;align-items:center;gap:14px;padding:14px 24px;border-top:1px solid var(--line)}.person:first-child{border-top:0}
+.person .dot{flex:0 0 12px;height:12px;border-radius:50%;background:var(--edge)}
+.person.in .dot{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 25%,transparent)}
+.person.out .dot{background:var(--red)}
+.who-p{flex:1;display:flex;flex-direction:column;min-width:0}
+.menu.fix .pop{min-width:230px}
+.popbtn{display:flex;align-items:center;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:14px;background:none;color:var(--text);font:600 15px 'Inter',sans-serif;cursor:pointer;text-align:left}
+.popbtn:hover{background:var(--soft2)}
 
 /* Bakhyt (week 14): QR pass, camera scanner, turnstile screen */
 .qrbox{background:#fff;border-radius:18px;padding:6px;display:flex;justify-content:center}
@@ -277,9 +292,12 @@ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callou
 font:600 11px 'Inter',sans-serif;text-decoration:none;color:var(--tab);transition:color .2s,transform .2s;-webkit-tap-highlight-color:transparent}
 .tabbar a svg{width:24px;height:24px}
 .tabbar a.on{color:var(--tab-on)}.tabbar a.hover{transform:scale(1.06)}
-.tabbar a.main{gap:0}
-.tabbar a.main b{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--red);box-shadow:0 6px 18px rgba(215,25,42,.55);margin-top:-2px}
-.tabbar a.main svg{color:#fff}
+/* week 14: the Pass tab has the same size as the others (the red circle did not fit into the lens):
+   red icon, and when the lens stands on it, the lens itself becomes red glass */
+.tabbar a.main{gap:3px}.tabbar a.main b{display:contents}
+.tabbar a.main svg{color:var(--red-hi)}
+.tabbar a.main.on svg,.tabbar a.main.hover svg{color:#fff}.tabbar a.main.on{color:#fff}
+.lens.accent{background:linear-gradient(180deg,rgba(255,80,95,.92),rgba(200,18,36,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(215,25,42,.45)}
 /* the lens: a lighter glass drop under the active tab. Hold and drag it to another tab, release = go there */
 .lens{position:absolute;z-index:0;left:0;top:6px;bottom:6px;border-radius:999px;pointer-events:none;will-change:transform;
 background:var(--lensbg);box-shadow:inset 0 1px 0 var(--lenshi),inset 0 -1px 0 rgba(255,255,255,.06),0 4px 16px var(--shadow);

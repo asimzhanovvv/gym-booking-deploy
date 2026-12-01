@@ -412,15 +412,31 @@ def workouts_view(request):
 # ---------------------------------------------------------------- trainer: own classes, attendance
 @role_required("trainer")
 def trainer_view(request):
+    """Radmir (week 14): "My classes" of the trainer = live list of people.
+    Before, the page showed only the booking status, and a scan more than 2 hours before the class was not
+    visible until the class ended. Now every person shows the pass scan of that day (turnstile or front desk):
+    the trainer sees at once who is in the gym. Buttons are needed only if somebody came without a scan."""
     close_finished_classes()                  # Ruslan: ended classes get attended / no-show from the scans
-    sessions = ClassSession.objects.filter(start_time__gt=timezone.now() - timedelta(days=1), status="scheduled")
-    if get_role(request.user) != "admin":
-        sessions = trainer_classes(request.user).filter(start_time__gt=timezone.now() - timedelta(days=1),
-                                                        status="scheduled")   # own classes + co-trainer (week 14)
-    sessions = sessions.select_related("trainer").prefetch_related("co_trainers").order_by("start_time")
+    now = timezone.now()
+    since = now - timedelta(hours=12)
+    if get_role(request.user) == "admin":
+        sessions = ClassSession.objects.filter(start_time__gt=since, status="scheduled")
+    else:
+        sessions = trainer_classes(request.user).filter(start_time__gt=since, status="scheduled")
+    sessions = list(sessions.select_related("trainer").prefetch_related("co_trainers").order_by("start_time")[:30])
     for s in sessions:
-        s.people = s.bookings.exclude(status="cancelled").select_related("user").order_by("booked_at")
-    return render(request, "booking/trainer.html", {"sessions": sessions})
+        day = timezone.localtime(s.start_time).date()
+        s.people = list(s.bookings.exclude(status="cancelled").select_related("user").order_by("booked_at"))
+        scans = dict(GymVisit.objects.filter(day=day, user__in=[b.user for b in s.people])
+                     .values_list("user_id", "checked_at"))
+        s.live = s.start_time <= now < s.end_time()
+        s.over = s.end_time() <= now
+        s.today = day == timezone.localdate()
+        for b in s.people:
+            b.scan = scans.get(b.user_id)
+        s.in_gym = sum(1 for b in s.people if b.scan or b.status == "attended")
+    return render(request, "booking/trainer.html", {"sessions": sessions,
+                                                    "auto_refresh": any(x.today and not x.over for x in sessions)})
 
 
 @role_required("trainer")

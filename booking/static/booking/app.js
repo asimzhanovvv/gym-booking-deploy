@@ -29,6 +29,7 @@
     function moveTo(left) {
       lens.style.transform = 'translate3d(' + left + 'px,0,0)';
     }
+    function tint(el) { lens.classList.toggle('accent', !!(el && el.classList.contains('main'))); }
     function leftFor(el) {
       for (var i = 0; i < geo.tabs.length; i++) if (geo.tabs[i].a === el) {
         var t = geo.tabs[i]; return t.l - geo.left + (t.r - t.l - geo.w) / 2;
@@ -41,6 +42,7 @@
       lens.style.opacity = 1;
       lens.style.width = geo.w + 'px';
       moveTo(leftFor(el));
+      tint(el);
     }
     function follow(x) {                           // finger position -> lens, clamped to the bar
       moveTo(Math.min(Math.max(x - geo.left - geo.w / 2, 6), geo.width - geo.w - 6));
@@ -55,6 +57,7 @@
       if (hovered) hovered.classList.remove('hover');
       if (t) t.classList.add('hover');
       hovered = t;
+      tint(t || current);
     }
 
     bar.classList.add('no-anim');
@@ -93,12 +96,12 @@
       hover(null);
       drag = null;
       if (t && t !== current) {
-        moveTo(leftFor(t));
+        moveTo(leftFor(t)); tint(t);
         tabs.forEach(function (a) { a.classList.toggle('on', a === t); });
         current = t;
         setTimeout(function () { location.href = t.href; }, 120);   // let the lens arrive first
       } else if (current) {
-        moveTo(leftFor(current));
+        moveTo(leftFor(current)); tint(current);
       }
     }
     bar.addEventListener('pointerup', function (e) { end(e, false); });
