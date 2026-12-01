@@ -76,6 +76,8 @@ Rules:
 2. 4 to 6 exercises. Cover the muscle groups of TODAY. Prefer high tier for the goal and the member's favorites.
 3. Avoid exercises of the LAST WORKOUT when there is a good alternative (variety).
 4. Follow the member's WISH for today if it is safe (busy equipment, less time, easier, harder).
+   Missing or busy equipment means NO exercise with that equipment at all (no barbell = no deadlift, no rows
+   with a barbell, no squats with a barbell). Check the equipment column of every exercise you choose.
    If the member mentions pain or an injury: choose gentle exercises and say in the note to ask a trainer or a doctor.
 5. Beginner (fewer than 4 gym visits in 30 days): machines, dumbbells and bodyweight, no barbell.
 6. "sets" in the style of PRESCRIPTION, e.g. "3 x 10-12, rest 60 s". No medical advice, no diets, no calories.
@@ -92,22 +94,26 @@ SUGGESTION OF THE APP (you may keep, change or replace it): {current}
 LAST WORKOUT: {last}
 RATINGS OF THE LAST WORKOUTS: {ratings}
 WISH FOR TODAY: {wish}
+FORBIDDEN TODAY because of the wish (never use them, they are not in the list): {forbidden}
 
 EXERCISES (id | name | group | equipment | tier for the goal, 5 = best | favorite)
 {exercises}"""
 
 
-def build_workout_messages(profile, day_title, groups, current, last, ratings, wish, visits_30, beginner, favorites, lang="en"):
+def build_workout_messages(profile, day_title, groups, current, last, ratings, wish, visits_30, beginner, favorites, lang="en",
+                           banned=(), reasons=()):
     goal = profile.goal or "fit"
     data = load_exercises()
+    banned = set(banned)
     rows = [f'{e["id"]} | {e["name"]["en"]} | {e["group"]} | {e["equipment"]} | {e["tier"][goal]} | '
             f'{"yes" if e["id"] in favorites else "no"}'
-            for e in ranked(goal) if not (beginner and e["equipment"] == "barbell")]
+            for e in ranked(goal) if not (beginner and e["equipment"] == "barbell") and e["id"] not in banned]
     presc = data["prescription"][goal]
     user = WORKOUT_USER.format(
         gender={"m": "male", "f": "female"}.get(profile.gender, "not set"), height=profile.height_cm or "not set",
         weight=profile.weight_kg or "not set", goal=dict(profile.GOAL).get(goal, goal), visits_30=visits_30,
         beginner="yes" if beginner else "no", day_title=day_title, groups=", ".join(groups),
         presc_strength=presc[0], presc_cardio=presc[1], current=", ".join(current) or "-", last=", ".join(last) or "-",
-        ratings=ratings or "-", wish=wish or "-", exercises="\n".join(rows))
+        ratings=ratings or "-", wish=wish or "-", exercises="\n".join(rows),
+        forbidden=(", ".join(sorted(banned)) + f' ({"; ".join(reasons)})') if banned else "-")
     return WORKOUT_SYSTEM.format(language=LANG_NAMES.get(lang, "English")), user

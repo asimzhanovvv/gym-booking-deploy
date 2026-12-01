@@ -417,6 +417,42 @@ class Week14Tests(Base):
         finally:
             del os.environ["OPENROUTER_API_KEY"]
 
+    def test_radmir_FR33_wish_no_barbell_is_checked_by_code(self):
+        """The AI ignored "штанги нету" and gave the deadlift: now the code removes it before and after the AI."""
+        import json
+        import os
+        from unittest import mock
+        from . import ai_coach
+        from .wish import excluded_by_wish
+        from .workout_plan import today_workout
+        banned, _ = excluded_by_wish("Тут штанги нету")
+        self.assertTrue({"deadlift", "barbell_row", "back_squat", "romanian_deadlift"} <= banned)
+        self.assertFalse(banned & {"db_row", "goblet_squat", "lat_pulldown"})
+        self.assertEqual(excluded_by_wish("становая занята")[0], {"deadlift"})
+        self.assertEqual(excluded_by_wish("жим штанги лёжа занят")[0], {"bench_press"})   # only this one
+        self.assertEqual(excluded_by_wish("хочу со штангой")[0], set())
+        self.assertIn("jump_rope", excluded_by_wish("без прыжков")[0])
+        self.assertIn("walking_lunge", excluded_by_wish("knee hurts a bit")[0])
+        os.environ["OPENROUTER_API_KEY"] = "test-key"
+        try:
+            w = today_workout(self.m[0])
+            items = [{"id": x, "sets": "3 x 8"} for x in ("deadlift", "barbell_row", "db_row", "lat_pulldown")]
+            with mock.patch("urllib.request.urlopen", return_value=self.fake_ai(items)) as call:
+                ai_coach.redo_workout(self.m[0], w, "ru", "штанги нету")
+                prompt = json.loads(call.call_args[0][0].data)["messages"][1]["content"]
+            exercises = prompt.split("EXERCISES")[1]
+            self.assertNotIn("deadlift |", exercises)                       # the AI does not even see it
+            self.assertIn("FORBIDDEN TODAY", prompt)
+            w.refresh_from_db()
+            ids = [i["id"] for i in w.items]
+            self.assertNotIn("deadlift", ids)                               # careless answer: thrown away
+            self.assertNotIn("barbell_row", ids)
+            self.assertGreaterEqual(len(ids), 4)                            # filled from our table
+            data = {e["id"]: e for e in ai_coach.load_exercises()["exercises"]}
+            self.assertFalse([i for i in ids if data[i]["equipment"] == "barbell"])
+        finally:
+            del os.environ["OPENROUTER_API_KEY"]
+
     def test_radmir_FR33_three_redos_a_day_and_errors(self):
         import os
         from unittest import mock

@@ -22,3 +22,22 @@ Key only in `.env` on the server (`OPENROUTER_API_KEY`), never in git. Without a
 
 ## Tests
 `test_radmir_FR33_*` (3, OpenRouter is mocked): request format and key header, wish in the prompt, fake ids dropped, 3 per day, bad answer / no internet, fallback without a key.
+
+## Update: the wish is checked by code, not only by the AI
+Bug from a real test: wish "штанги нету" -> the AI replaced the barbell row with the deadlift (also a barbell).
+A language model can ignore a rule in the prompt, so `booking/wish.py` reads the wish in EN / RU / KK / ZH:
+- missing or busy equipment ("нет штанги", "гантели заняты", "no barbell", "没有杠铃", "штанга жоқ") -> every exercise with it;
+- a named exercise ("становая занята", "жим лёжа занят") -> only this one (not every barbell exercise);
+- bench / rack / pull-up bar / treadmill... -> exercises that need them;
+- pain ("колено болит", "knee hurts") and "без прыжков" -> squats, lunges, jumps... are left out.
+These exercises are removed from the list sent to the AI, named as FORBIDDEN in the prompt, and thrown out of the
+answer again; missing places are filled from our table. The "another variant" without a key follows the wish too.
+While the AI works the sheet shows the coach "thinking" (glowing orb + 4 steps) instead of a frozen button.
+
+Test: `test_radmir_FR33_wish_no_barbell_is_checked_by_code`.
+
+## Update: tabs open at once
+The free server answers in 0.3-0.5 s (it is far from Almaty). The service worker loads the other tabs in the
+background after a page is shown and the tab under the finger as soon as it is touched; the tab then opens
+from the ready answer. Answers live up to 45 s, are used once and are thrown away after any form, so a page never
+shows old data after booking or paying.
