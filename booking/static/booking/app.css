@@ -470,3 +470,24 @@ html.theming,html.theming *{transition:background-color .25s,color .25s,border-c
 html.leaving::before{content:"";position:fixed;z-index:100;top:env(safe-area-inset-top,0px);left:0;right:0;height:3px;background:var(--red-hi);
 transform-origin:left;transform:scaleX(0);animation:leaving 1.6s cubic-bezier(.1,.7,.2,1) forwards;pointer-events:none}
 @keyframes leaving{to{transform:scaleX(.9)}}
+/* week 14: AI coach "thinking" while the workout is generated */
+.aithink{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:8px 0 4px}
+.orb{position:relative;width:104px;height:104px}
+.orb i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#FF4655,#FFB547,#D7192A,#7A0F1A,#FF4655);
+filter:blur(12px);opacity:.8;animation:orbspin 2.4s linear infinite}
+.orb i:nth-child(2){inset:14px;filter:blur(3px);opacity:.95;animation-duration:3.4s;animation-direction:reverse}
+.orb i:nth-child(3){inset:32px;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.25) 62%,transparent 70%);filter:none;opacity:1;animation:orbpulse 1.4s ease-in-out infinite}
+@keyframes orbspin{to{transform:rotate(360deg)}}
+@keyframes orbpulse{50%{transform:scale(.8);opacity:.65}}
+.shimmer{background:linear-gradient(100deg,var(--text) 35%,var(--red-hi) 50%,var(--text) 65%) 0 0/250% 100%;
+-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.2s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+.thinksteps{list-style:none;display:flex;flex-direction:column;gap:10px;text-align:left;padding:0;margin:0;width:100%;max-width:300px}
+.thinksteps li{display:flex;align-items:center;gap:12px;color:var(--mute);opacity:.4;transition:opacity .3s,color .3s,transform .3s}
+.thinksteps li::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;flex:none;box-sizing:border-box}
+.thinksteps li.on{opacity:1;color:var(--text);transform:translateX(4px)}
+.thinksteps li.on::before{border-color:var(--red-hi);border-right-color:transparent;animation:orbspin .8s linear infinite}
+.thinksteps li.done{opacity:1;color:var(--text)}
+.thinksteps li.done::before{border-color:#2BC275;background:#2BC275 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/11px no-repeat}
+@media (prefers-reduced-motion:reduce){.orb i,.shimmer,.thinksteps li.on::before{animation:none}}
+
