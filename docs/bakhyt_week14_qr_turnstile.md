@@ -27,3 +27,22 @@ The camera works only on **https://** or localhost, so the server needs the cert
 
 ## Tests
 `test_bakhyt_FR30_*` (4 tests): signed QR, green / red at the gate + scan log, desk scan marks the class, new QR code stops the old one, translated answer.
+
+## Update: dynamic QR code (like bank apps)
+Problem: the signed QR was the same picture every day, so a screenshot sent to a friend opened the turnstile.
+
+Now the code changes every 30 seconds: `QUAT2.<member code>.<time window>.<signature>`.
+- time window = unix time // 30; signature = HMAC-SHA256(seed of the member, window), 12 letters base32;
+- seed = HMAC-SHA256(SECRET_KEY, code + pass version): the phone builds the codes itself (`static/booking/pass.js`,
+  WebCrypto + `vendor/qrcode.min.js`, MIT), so the pass works without internet; a red line shows when the next code comes;
+- the server accepts the current window and 2 before it (about 1-1.5 min): an old screenshot or photo is refused
+  ("QR code is out of date");
+- the turnstile lets every code in only once (`scanlog.token`, migration 0016): a fresh photo is refused too
+  ("This QR code was already used"); the tablet itself does not ask again while the member still holds the phone;
+- the old fixed `QUAT1` codes are refused; "New QR code" changes the seed, the old phone stops working at once;
+- the front desk still may type the 8 digits or the email (the cashier sees the person).
+
+Scanning animation (front desk and turnstile): breathing corner frame, red laser line with a glow, the frame turns
+green for a moment when a code is read (`scanner.js` adds `.hit`).
+
+Test: `test_bakhyt_FR30_dynamic_qr_expires_and_opens_the_gate_once`.

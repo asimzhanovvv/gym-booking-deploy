@@ -288,6 +288,7 @@ class ScanLog(models.Model):
                                    related_name="+")
     ok = models.BooleanField(default=False)
     result = models.CharField(max_length=30)              # visit / again / NO_ACTIVE_MEMBERSHIP / BAD_QR ...
+    token = models.CharField(max_length=40, blank=True, db_index=True)   # "<code>.<time window>" of a dynamic QR
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

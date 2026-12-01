@@ -22,9 +22,10 @@ function beep(ok){try{audio=audio||new (window.AudioContext||window.webkitAudioC
 o.frequency.value=ok?880:220;o.type=ok?'sine':'square';v.gain.value=.08;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+(ok?.18:.45));}catch(e){}}
 function show(r){document.getElementById('ftitle').textContent=r.title||'';document.getElementById('fdetail').textContent=r.detail||'';
 g.dataset.state=r.ok?'ok':'no';beep(r.ok);clearTimeout(back);back=setTimeout(function(){g.dataset.state='live';busy=false;},r.ok?2200:3200);}
-function check(code){if(busy)return;busy=true;var b=new FormData();b.append('code',code);
+var used={};   /* a code that opened the turnstile: the member still holds the phone, do not answer "already used" */
+function check(code){if(busy)return;var t=Date.now();if(used[code]&&t-used[code]<120000)return;busy=true;var b=new FormData();b.append('code',code);
 fetch('{% url "gate_check" %}',{method:'POST',body:b,headers:{'X-CSRFToken':token},credentials:'same-origin'})
-.then(function(r){return r.json();}).then(show).catch(function(){show({ok:false,title:'No connection',detail:'Please go to the front desk'});});}
+.then(function(r){return r.json();}).then(function(r){if(r.ok)used[code]=Date.now();show(r);}).catch(function(){show({ok:false,title:'No connection',detail:'Please go to the front desk'});});}
 function on(){start.hidden=true;g.dataset.state='live';cam=QuatScanner(video,check,function(m){start.hidden=false;g.dataset.state='idle';document.getElementById('detail').textContent=m;});}
 start.addEventListener('click',on);
 if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'camera'}).then(function(p){if(p.state==='granted')on();}).catch(function(){});}

@@ -230,11 +230,35 @@ textarea:focus{border-color:var(--text);outline:none}
 /* Bakhyt (week 14): QR pass, camera scanner, turnstile screen */
 .qrbox{background:#fff;border-radius:18px;padding:6px;display:flex;justify-content:center}
 .qrbox .qr{display:block;width:min(100%,300px);height:auto;image-rendering:pixelated}
+.qrbox.fresh .qr{animation:qrfresh .35s ease-out}
+@keyframes qrfresh{from{opacity:.35;transform:scale(.97)}to{opacity:1;transform:none}}
+.qrlive{display:flex;align-items:center;gap:10px;color:#55524C;font-size:13px}
+.qrtimer{flex:1;height:4px;border-radius:4px;background:#E6E2DC;overflow:hidden}
+.qrtimer i{display:block;height:100%;background:#D7192A;border-radius:4px;transform-origin:left;transform:scaleX(1);transition:transform .25s linear}
 .scanner,.gatecam{position:relative;overflow:hidden;border-radius:var(--r);background:#000;aspect-ratio:4/3}
 .scanner video,.gatecam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scanner .close{position:absolute;left:auto;right:10px;top:10px;background:rgba(0,0,0,.5);color:#fff;border:0}
-.aim{position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;pointer-events:none;
-box-shadow:0 0 0 2000px rgba(0,0,0,.35);outline:3px solid rgba(255,255,255,.9);outline-offset:-3px}
+/* week 14: scanning animation. Corners of the frame breathe, a red laser line runs up and down,
+   when a code is read the frame turns green for a moment (scanner.js adds .hit) */
+.aim{--c:rgba(255,255,255,.95);position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;pointer-events:none;overflow:hidden;
+box-shadow:0 0 0 2000px rgba(0,0,0,.42);
+background:linear-gradient(var(--c),var(--c)) left top/36px 4px,linear-gradient(var(--c),var(--c)) left top/4px 36px,
+linear-gradient(var(--c),var(--c)) right top/36px 4px,linear-gradient(var(--c),var(--c)) right top/4px 36px,
+linear-gradient(var(--c),var(--c)) left bottom/36px 4px,linear-gradient(var(--c),var(--c)) left bottom/4px 36px,
+linear-gradient(var(--c),var(--c)) right bottom/36px 4px,linear-gradient(var(--c),var(--c)) right bottom/4px 36px;
+background-repeat:no-repeat;animation:aimbreath 2.4s ease-in-out infinite}
+.aim::before{content:"";position:absolute;left:6%;right:6%;top:0;height:3px;border-radius:3px;
+background:linear-gradient(90deg,transparent,#FF4655 18%,#fff 50%,#FF4655 82%,transparent);
+box-shadow:0 0 14px 3px rgba(255,70,85,.75),0 0 40px 8px rgba(255,70,85,.35);animation:laser 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
+.aim::after{content:"";position:absolute;left:0;right:0;top:0;height:38%;
+background:linear-gradient(180deg,transparent,rgba(255,70,85,.18));animation:sweep 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
+.aim.hit{--c:#2BC275;animation:aimhit .5s ease-out}
+.aim.hit::before,.aim.hit::after{opacity:0}
+@keyframes laser{from{top:6px}to{top:calc(100% - 9px)}}
+@keyframes sweep{from{transform:translateY(-100%)}to{transform:translateY(165%)}}
+@keyframes aimbreath{50%{transform:translate(-50%,-50%) scale(1.025)}}
+@keyframes aimhit{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(.94)}100%{transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.aim,.aim::before,.aim::after{animation:none}}
 .gate{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;max-width:720px;margin:0 auto}
 .gatehead{display:flex;justify-content:space-between;align-items:center;width:100%}
 .brandline{display:flex;align-items:center;gap:10px;font:700 26px var(--display);letter-spacing:.06em}

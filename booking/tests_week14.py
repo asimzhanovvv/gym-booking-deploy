@@ -190,10 +190,10 @@ class Week14Tests(Base):
 
     # ---------------- Bakhyt: QR pass with a signature, scanners, turnstile (FR30)
     def test_bakhyt_FR30_pass_shows_signed_qr(self):
-        from .passcode import qr_payload, read_scan
+        from .passcode import pass_seed, qr_payload, read_scan
         p = self.m[0].profile
         payload = qr_payload(p)
-        self.assertTrue(payload.startswith(f"QUAT1.{p.code}."))
+        self.assertTrue(payload.startswith(f"QUAT2.{p.code}."))
         self.assertEqual(read_scan(payload), (p.code, True))
         with self.assertRaises(ValueError):
             read_scan(payload[:-2] + "AA")                                  # fake signature
@@ -201,6 +201,34 @@ class Week14Tests(Base):
         r = self.client.get("/pass/")
         self.assertContains(r, 'class="qr"')
         self.assertContains(r, p.code)
+        self.assertContains(r, f'data-seed="{pass_seed(p).hex()}"')           # the phone makes the next codes itself
+        self.assertContains(r, "pass.js")
+
+    def test_bakhyt_FR30_dynamic_qr_expires_and_opens_the_gate_once(self):
+        from .models import ScanLog
+        from .passcode import OLD_PREFIX, STEP, qr_payload, read_scan, window_now
+        p = self.m[0].profile
+        now = window_now()
+        self.assertEqual(read_scan(qr_payload(p, now - 2))[1], True)           # about a minute: still fine
+        with self.assertRaisesRegex(ValueError, "expired"):
+            read_scan(qr_payload(p, now - 4))                                # 2 minutes old: screenshot
+        with self.assertRaisesRegex(ValueError, "expired"):
+            read_scan(qr_payload(p, now + 5))
+        self.assertEqual(STEP, 30)
+        with self.assertRaisesRegex(ValueError, "old"):
+            read_scan(f"{OLD_PREFIX}.{p.code}.ABCDEFGHIJKL")                    # fixed QR of the first version
+        self.new_user("gate@gym.kz", "gate", "Gate Tablet")
+        self.client.login(username="gate@gym.kz", password="gym12345")
+        code = qr_payload(p)
+        self.assertTrue(self.client.post("/gate/check/", {"code": code}).json()["ok"])
+        r = self.client.post("/gate/check/", {"code": code}).json()              # the same code again: photo
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["title"], "This QR code was already used")
+        r = self.client.post("/gate/check/", {"code": qr_payload(p, now - 4)}).json()
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["title"], "QR code is out of date")
+        self.assertEqual(ScanLog.objects.filter(result="OLD_QR").count(), 1)
+        self.assertTrue(self.client.post("/gate/check/", {"code": qr_payload(p, now + 1)}).json()["ok"])   # next code
 
     def test_bakhyt_FR30_gate_green_and_red(self):
         from .models import GymVisit, ScanLog
