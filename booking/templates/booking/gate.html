@@ -1,0 +1,34 @@
+{% extends "booking/base.html" %}{% load static %}{% block title %}Turnstile · QUAT gym{% endblock %}
+{% block bodyclass %}{% if role == "gate" %}kiosk{% endif %}{% endblock %}
+{% block content %}<div class="gate" id="gate" data-state="idle">
+<div class="gatehead"><span class="brandline"><svg class="logo" aria-hidden="true"><use href="#i-mark"/></svg>QUAT</span>
+<span class="tag" id="clock"></span></div>
+<div class="gatecam"><video playsinline muted></video><i class="aim" aria-hidden="true"></i>
+<button type="button" class="btn" id="start"><svg width="22" height="22" aria-hidden="true"><use href="#i-camera"/></svg>Turn on the camera</button></div>
+<div class="gatemsg"><h1 id="title">Scan your QR code</h1><p id="detail">Open the pass in the QUAT app and hold it in front of the camera</p></div>
+<div class="gateflash" aria-live="assertive"><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7"/></svg>
+<svg class="no" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+<h2 id="ftitle"></h2><p id="fdetail"></p></div>
+{% if role != "gate" %}<section class="stack gap8 gatelog"><span class="tag">Last scans at the turnstile</span><div class="list">{% for r in recent %}<div class="between"><span>{% if r.user %}{{ r.user.get_full_name }}{% else %}unknown code{% endif %}</span><span class="center"><span class="pill {% if r.ok %}on{% endif %}">{% if r.ok %}allowed{% else %}refused{% endif %}</span><span class="mono mute">{{ r.created_at|date:"H:i" }}</span></span></div>{% empty %}<p class="mute">No scans yet</p>{% endfor %}</div></section>{% endif %}
+<form id="gateform" hidden>{% csrf_token %}</form>
+</div>
+<script src="{% static 'booking/scanner.js' %}"></script>
+<script>
+/* Bakhyt (week 14): turnstile screen. Green = come in (visit counted), red = go to the front desk. */
+(function(){
+var g=document.getElementById('gate'),video=g.querySelector('video'),start=document.getElementById('start'),busy=false,cam=null,back=0;
+var token=document.querySelector('#gateform [name=csrfmiddlewaretoken]').value,audio=null;
+function beep(ok){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();var o=audio.createOscillator(),v=audio.createGain();
+o.frequency.value=ok?880:220;o.type=ok?'sine':'square';v.gain.value=.08;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+(ok?.18:.45));}catch(e){}}
+function show(r){document.getElementById('ftitle').textContent=r.title||'';document.getElementById('fdetail').textContent=r.detail||'';
+g.dataset.state=r.ok?'ok':'no';beep(r.ok);clearTimeout(back);back=setTimeout(function(){g.dataset.state='live';busy=false;},r.ok?2200:3200);}
+function check(code){if(busy)return;busy=true;var b=new FormData();b.append('code',code);
+fetch('{% url "gate_check" %}',{method:'POST',body:b,headers:{'X-CSRFToken':token},credentials:'same-origin'})
+.then(function(r){return r.json();}).then(show).catch(function(){show({ok:false,title:'No connection',detail:'Please go to the front desk'});});}
+function on(){start.hidden=true;g.dataset.state='live';cam=QuatScanner(video,check,function(m){start.hidden=false;g.dataset.state='idle';document.getElementById('detail').textContent=m;});}
+start.addEventListener('click',on);
+if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'camera'}).then(function(p){if(p.state==='granted')on();}).catch(function(){});}
+function tick(){var d=new Date();document.getElementById('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}tick();setInterval(tick,10000);
+if('wakeLock' in navigator){var lock=function(){navigator.wakeLock.request('screen').catch(function(){});};lock();document.addEventListener('visibilitychange',function(){if(!document.hidden)lock();});}
+})();
+</script>{% endblock %}

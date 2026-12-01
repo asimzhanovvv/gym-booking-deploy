@@ -45,7 +45,7 @@
 {% if refund_ok %}<form method="post" action="{% url 'membership_cancel' membership.id %}">{% csrf_token %}<button class="btn ghost wide" style="color:#fff">Cancel and get money back</button></form>
 <p style="font-size:14px">Possible within 3 days after the payment if the membership was not used.</p>{% endif %}</div>
 {% elif pending %}<div class="card dash"><span class="tag">Waiting for cash payment</span><h3 style="font-size:28px">{{ pending.plan.name }}</h3>
-<a class="btn" href="{% url 'pass' %}">Show barcode</a><a class="btn ghost" href="{% url 'plans' %}">Change plan</a>
+<a class="btn" href="{% url 'pass' %}">Show QR code</a><a class="btn ghost" href="{% url 'plans' %}">Change plan</a>
 <form method="post" action="{% url 'membership_cancel' pending.id %}">{% csrf_token %}<button class="btn ghost wide">Cancel reservation</button></form></div>
 {% else %}<div class="card light" style="align-items:center;text-align:center"><h3 style="font-size:28px">Start training today!</h3><p class="mute">Everything starts with the first visit.</p>
 <a class="btn" href="{% url 'plans' %}">Choose a plan</a></div>{% endif %}

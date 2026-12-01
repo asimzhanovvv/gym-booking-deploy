@@ -17,7 +17,8 @@ class MemberProfile(models.Model):
     phone = models.CharField(max_length=20, blank=True)
     birth_date = models.DateField(null=True, blank=True)
     # Week 12 · Bakhyt: one role per account decides which pages open
-    ROLE = [("member", "member"), ("trainer", "trainer"), ("reception", "reception"), ("admin", "admin")]
+    # week 14 · Bakhyt: "gate" = a tablet at the turnstile that only scans QR codes (kiosk account)
+    ROLE = [("member", "member"), ("trainer", "trainer"), ("reception", "reception"), ("admin", "admin"), ("gate", "gate")]
     role = models.CharField(max_length=20, choices=ROLE, default="member")
     # Week 12 · Radmir: body data from the registration form (used later for workout advice)
     GENDER = [("m", "Male"), ("f", "Female")]
@@ -30,6 +31,8 @@ class MemberProfile(models.Model):
     must_change_password = models.BooleanField(default=False)
     # Week 14 · Radmir: chosen language follows the account to a new phone / computer (en / ru / kk / zh)
     lang = models.CharField(max_length=2, blank=True)
+    # Week 14 · Bakhyt: +1 = new QR code, the old one (lost phone, shared screenshot) stops working
+    pass_version = models.PositiveSmallIntegerField(default=1)
 
     @property
     def code(self):
@@ -269,6 +272,23 @@ class AiAdvice(models.Model):
     text = models.TextField()
     model_name = models.CharField(max_length=40)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ScanLog(models.Model):
+    """Bakhyt (week 14): every scan at the turnstile or the front desk, allowed or not.
+    The manager sees who tried to enter with an expired membership or a fake / old QR code."""
+    PLACE = [("gate", "turnstile"), ("desk", "front desk")]
+    place = models.CharField(max_length=5, choices=PLACE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="scans")                                  # member, if found
+    scanned_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    ok = models.BooleanField(default=False)
+    result = models.CharField(max_length=30)              # visit / again / NO_ACTIVE_MEMBERSHIP / BAD_QR ...
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]

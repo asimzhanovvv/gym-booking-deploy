@@ -2,7 +2,7 @@
 {% block hero %}{% if role == "guest" %}
 <section class="hero {{ photo }}"><div class="ghostword" aria-hidden="true">Stronger</div><div class="wrap">
 <h1 class="display"><span>Train</span><span class="red">every day.</span><span class="o">Pay once.</span></h1>
-<p>One membership opens the gym floor and the group classes. Show your barcode at the front desk, book a class in two clicks.</p>
+<p>One membership opens the gym floor and the group classes. Show your QR code at the front desk, book a class in two clicks.</p>
 <div class="center"><a class="btn" href="{% url 'register' %}">Join the gym</a><a class="btn ghost" href="{% url 'plans' %}">See plans</a></div>
 </div></section>{% endif %}{% endblock %}
 {% block content %}<div class="stack gap40">

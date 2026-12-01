@@ -323,6 +323,15 @@ from . import i18n_week14 as W14  # noqa: E402   week 14: texts of all members i
 
 for _en, _ru, _kk, _zh in W14.TEXTS:
     RU[_en], KK[_en], ZH[_en] = _ru, _kk, _zh
+# week 14 · Bakhyt: the pass is a QR code now. Every old text with "barcode" gets a copy with "QR code"
+for _d, _old, _new in ((RU, "штрихкод", "QR-код"), (KK, "штрихкод", "QR-код"), (ZH, "条形码", "二维码")):
+    for _en in [k for k in _d if "barcode" in k]:
+        _d[_en.replace("barcode", "QR code")] = _d[_en].replace(_old, _new).replace(_old.capitalize(), _new)
+for _rules, _old, _new, _raw in ((RULES, "штрихкод", "QR-код", False), (RULES_KK, "штрихкод", "QR-код", True),
+                                 (RULES_ZH, "条形码", "二维码", True)):
+    for _r in [r for r in _rules if "barcode" in (r[0] if _raw else r[0].pattern)]:
+        _pat = (_r[0] if _raw else _r[0].pattern).replace("barcode", "QR code")
+        _rules.append((_pat if _raw else re.compile(_pat), _r[1].replace(_old, _new)))
 for _p, _ru, _kk, _zh in W14.RULES:
     RULES.append((re.compile(_p), _ru)); RULES_KK.append((_p, _kk)); RULES_ZH.append((_p, _zh))
 

@@ -168,3 +168,68 @@ class Week14Tests(Base):
         r = self.client.get("/classes/")
         self.assertContains(r, "Новое занятие")
         self.assertContains(self.client.get(f"/classes/{self.yoga.id}/"), "Отменить занятие")
+
+    # ---------------- Bakhyt: QR pass with a signature, scanners, turnstile (FR30)
+    def test_bakhyt_FR30_pass_shows_signed_qr(self):
+        from .passcode import qr_payload, read_scan
+        p = self.m[0].profile
+        payload = qr_payload(p)
+        self.assertTrue(payload.startswith(f"QUAT1.{p.code}."))
+        self.assertEqual(read_scan(payload), (p.code, True))
+        with self.assertRaises(ValueError):
+            read_scan(payload[:-2] + "AA")                                  # fake signature
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        r = self.client.get("/pass/")
+        self.assertContains(r, 'class="qr"')
+        self.assertContains(r, p.code)
+
+    def test_bakhyt_FR30_gate_green_and_red(self):
+        from .models import GymVisit, ScanLog
+        from .passcode import qr_payload
+        gate = self.new_user("gate@gym.kz", "gate", "Gate Tablet")
+        self.client.login(username="gate@gym.kz", password="gym12345")
+        self.assertRedirects(self.client.post("/login/", {"email": "gate@gym.kz", "password": "gym12345"}), "/gate/",
+                             fetch_redirect_response=False)
+        self.assertContains(self.client.get("/gate/"), "Scan your QR code")
+        r = self.client.post("/gate/check/", {"code": qr_payload(self.m[0].profile)}).json()
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["detail"], "Visit counted")
+        self.assertTrue(GymVisit.objects.filter(user=self.m[0]).exists())     # the day of the membership is used
+        self.assertFalse(self.client.post("/gate/check/", {"code": self.m[0].profile.code}).json()["ok"])   # digits only: no
+        no_plan = self.member(7, active=False)
+        r = self.client.post("/gate/check/", {"code": qr_payload(no_plan.profile)}).json()
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["title"], "No active membership. Entry is not allowed")
+        self.assertEqual(ScanLog.objects.filter(place="gate", ok=False).count(), 2)
+        self.assertEqual(self.client.get("/desk/").status_code, 403)           # the tablet opens only the gate
+
+    def test_bakhyt_FR30_scan_marks_class_and_new_qr_stops_old(self):
+        from .models import Booking
+        from .passcode import qr_payload
+        from .services import reissue_pass
+        boxing = ClassSession.objects.create(trainer=self.trainer, class_name="Boxing",
+                                             start_time=timezone.now() + timedelta(minutes=30), capacity=5)
+        b = Booking.objects.create(user=self.m[0], session=boxing)
+        old = qr_payload(self.m[0].profile)
+        self.new_user("desk@gym.kz", "reception", "Front Desk")
+        self.client.login(username="desk@gym.kz", password="gym12345")
+        r = self.client.post("/desk/checkin/", {"code": old}, follow=True)      # camera at the front desk
+        self.assertContains(r, "Visit counted for today")
+        b.refresh_from_db()
+        self.assertEqual(b.status, "attended")
+        reissue_pass(self.m[0])
+        self.m[0].profile.refresh_from_db()
+        r = self.client.post("/desk/checkin/", {"code": old}, follow=True)
+        self.assertContains(r, "This QR code is not valid")
+        r = self.client.post("/gate/check/", {"code": qr_payload(self.m[0].profile)}).json()
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["detail"], "Already counted today")
+
+    def test_bakhyt_FR30_gate_answer_is_translated(self):
+        from .passcode import qr_payload
+        self.new_user("gate@gym.kz", "gate", "Gate Tablet")
+        self.client.login(username="gate@gym.kz", password="gym12345")
+        self.client.get("/lang/ru/")
+        r = self.client.post("/gate/check/", {"code": qr_payload(self.m[0].profile)}).json()
+        self.assertTrue(r["title"].startswith("Добро пожаловать, "))
+        self.assertEqual(r["detail"], "Посещение засчитано")

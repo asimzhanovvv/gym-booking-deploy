@@ -1,7 +1,14 @@
-{% extends "booking/base.html" %}{% block title %}Front desk · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
+{% extends "booking/base.html" %}{% load static %}{% block title %}Front desk · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
 <div class="split" style="align-items:flex-end"><h1 class="display grow">Front desk</h1>
-<form method="get" class="side form"><label>Scan the barcode or type the code / email
-<input name="code" value="{{ code }}" inputmode="numeric" data-autofocus-desktop autocomplete="off" placeholder="10000001"></label><button class="btn wide">Find member</button></form></div>
+<div class="side stack">
+<form method="post" action="{% url 'desk_checkin' %}" id="scanform" hidden>{% csrf_token %}<input type="hidden" name="code"></form>
+<button type="button" class="btn wide" id="camerabtn" style="min-height:64px"><svg width="22" height="22" aria-hidden="true"><use href="#i-camera"/></svg>Scan with camera</button>
+<div class="scanner" id="scanner" hidden><video playsinline muted></video><i class="aim" aria-hidden="true"></i>
+<button type="button" class="iconbtn close" id="camclose" aria-label="Close"><svg width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<p class="mute" style="font-size:14px">A scan lets the member in at once: the visit and today's classes are counted.</p>
+<form method="get" class="form"><label>Or type the code / email · USB scanner
+<input name="code" value="{{ code }}" inputmode="numeric" data-autofocus-desktop autocomplete="off" placeholder="10000001"></label><button class="btn ghost wide">Find member</button></form>
+<a class="btn ghost wide" href="{% url 'gate' %}"><svg width="20" height="20" aria-hidden="true"><use href="#i-gate"/></svg>Turnstile screen</a></div></div>
 
 {% if member %}<section class="split">
 <div class="grow card"><div class="between"><span class="tag">Member · {{ member.profile.code }}</span>
@@ -20,7 +27,8 @@
 {% elif pending %}<div class="card hot"><span class="tag">Cash payment</span><div class="num" style="font-size:44px">{{ pending.plan.price|floatformat:0 }} ₸</div><p>{{ pending.plan.name }} · {{ pending.plan.duration_days }} days</p>
 <form method="post" action="{% url 'desk_activate' pending.id %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn light wide">Cash accepted, activate</button></form>
 <form method="post" action="{% url 'desk_cancel' pending.id %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn ghost wide" style="color:#fff;border-color:#fff">Cancel reservation</button></form></div>
-{% else %}<div class="card dash"><p>No membership. The member chooses a plan in the app, then you scan the barcode again.</p></div>{% endif %}
+{% else %}<div class="card dash"><p>No membership. The member chooses a plan in the app, then you scan the QR code again.</p></div>{% endif %}
+<form method="post" action="{% url 'reissue_pass' %}">{% csrf_token %}<input type="hidden" name="code" value="{{ member.profile.code }}"><button class="btn ghost wide">New QR code for the member</button></form>
 </div></section>{% endif %}
 
 <div class="split">
@@ -30,4 +38,14 @@
 <section class="side stack"><h2 class="h2">Waiting for cash</h2>
 <div>{% for m in waiting %}<a class="between" style="padding:12px 0;border-top:1px solid var(--line);text-decoration:none" href="{% url 'desk' %}?code={{ m.user.profile.code }}"><span><strong>{{ m.user.get_full_name|default:m.user.username }}</strong> <span class="mute">· {{ m.plan.name }}</span></span><span class="mono">{{ m.plan.price|floatformat:0 }} ₸</span></a>
 {% empty %}<p class="mute" style="padding:12px 0;border-top:1px solid var(--line)">No pending payments</p>{% endfor %}</div></section>
-</div></div>{% endblock %}
+</div></div>
+<script src="{% static 'booking/scanner.js' %}"></script>
+<script>
+(function(){var btn=document.getElementById('camerabtn'),box=document.getElementById('scanner'),f=document.getElementById('scanform'),cam=null;
+function stop(){if(cam){cam.stop();cam=null;}box.hidden=true;btn.hidden=false;}
+btn.addEventListener('click',function(){box.hidden=false;btn.hidden=true;
+cam=QuatScanner(box.querySelector('video'),function(code){f.code.value=code;cam.stop();f.submit();},function(msg){stop();alertBox(msg);});});
+document.getElementById('camclose').addEventListener('click',stop);
+function alertBox(msg){var p=document.createElement('p');p.className='msg error';p.style.borderRadius='14px';p.style.padding='12px 16px';p.textContent=msg;btn.parentNode.insertBefore(p,btn);}
+})();
+</script>{% endblock %}

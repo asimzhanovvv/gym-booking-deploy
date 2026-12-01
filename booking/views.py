@@ -20,9 +20,9 @@ from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_secon
 from .services import (DURATIONS, REPEAT_MAX, STAFF_ROLES, active_trainers, cancel_class, reassign_trainer, save_class,
                        trainer_classes, BookingError, activate_cash, active_membership, book_class, buy_membership,
                        cancel_booking, cancel_membership, check_in, close_finished_classes, create_staff, delete_account, find_member, get_role,
-                       join_waitlist, leave_waitlist, mark_attendance, refund_info, register_member, reset_staff_password, set_staff_active)
+                       gate_check, join_waitlist, log_scan, reissue_pass, leave_waitlist, mark_attendance, refund_info, register_member, reset_staff_password, set_staff_active)
 
-HOME = {"member": "home", "trainer": "trainer", "reception": "desk", "admin": "report"}
+HOME = {"member": "home", "trainer": "trainer", "reception": "desk", "admin": "report", "gate": "gate"}
 
 
 def role_required(*roles):
@@ -240,7 +240,7 @@ def checkout_view(request, plan_id):
             if m.status == "active":
                 messages.success(request, "Payment accepted. Membership is active.")
             else:
-                messages.success(request, "Almost done. Show your barcode at the front desk and pay in cash.")
+                messages.success(request, "Almost done. Show your QR code at the front desk and pay in cash.")
             return redirect("pass")
         except BookingError as e:
             messages.error(request, e.message)
@@ -462,6 +462,8 @@ def desk_checkin(request):
     if request.method == "POST":
         try:
             visit, counted = check_in(request.user, code)
+            log_scan("desk", request.user, visit.user, True, "visit" if counted else "again")   # Bakhyt (week 14)
+            code = visit.user.profile.code                          # show the card by the number, not the long QR
             name = visit.user.get_full_name() or visit.user.username
             if counted:
                 messages.success(request, f"{name}: entry allowed. Visit counted for today.")
@@ -469,6 +471,12 @@ def desk_checkin(request):
                 messages.success(request, f"{name}: entry allowed. Already counted today, no new visit.")
         except BookingError as e:
             messages.error(request, e.message)
+            try:
+                member = find_member(code)
+                code = member.profile.code
+            except BookingError:
+                member = None
+            log_scan("desk", request.user, member, False, e.code)
     return redirect(f"{reverse('desk')}?code={code}")
 
 
@@ -545,7 +553,8 @@ def set_theme(request, mode):
 
 
 # ---------------------------------------------------------------- Ruslan: staff accounts (admin only)
-STAFF_LABEL = {"trainer": "Trainer", "reception": "Front desk / cashier", "admin": "Manager"}
+STAFF_LABEL = {"trainer": "Trainer", "reception": "Front desk / cashier", "admin": "Manager",
+               "gate": "Turnstile tablet"}            # week 14 · Bakhyt
 
 
 @role_required()                     # no roles listed = only the admin
@@ -755,3 +764,43 @@ def reassign_view(request):
         except BookingError as e:
             messages.error(request, e.message)
     return redirect("classes")
+
+
+# ---------------------------------------------------------------- Bakhyt (week 14): turnstile tablet, new QR code
+@role_required("gate", "reception")
+def gate_view(request):
+    """Full screen camera for the tablet at the turnstile. Green = come in, red = go to the front desk."""
+    return render(request, "booking/gate.html", {"recent": __import__("booking.models", fromlist=["ScanLog"])
+                  .ScanLog.objects.filter(place="gate").select_related("user")[:6]})
+
+
+@role_required("gate", "reception")
+def gate_check_view(request):
+    from django.http import JsonResponse
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "title": "POST only"}, status=405)
+    data = gate_check(request.user, request.POST.get("code", ""))
+    from .i18n import get_lang, translate
+    lang = get_lang(request)
+    if lang != "en":                       # the JSON is not HTML, so the middleware does not translate it
+        data = {k: translate(v, lang) if isinstance(v, str) and k != "name" else v for k, v in data.items()}
+    return JsonResponse(data)
+
+
+@login_required
+def reissue_pass_view(request):
+    """Member: "my QR code was shared / phone lost". Front desk: the same for the member on the screen."""
+    if request.method == "POST":
+        if get_role(request.user) in ("reception", "admin") and request.POST.get("code"):
+            try:
+                member = find_member(request.POST["code"])
+                reissue_pass(member)
+                messages.success(request, "New QR code issued. The old one does not work any more.")
+                return redirect(f"{reverse('desk')}?code={member.profile.code}")
+            except BookingError as e:
+                messages.error(request, e.message)
+                return redirect("desk")
+        if get_role(request.user) == "member":
+            reissue_pass(request.user)
+            messages.success(request, "New QR code issued. The old one does not work any more.")
+    return redirect("pass")

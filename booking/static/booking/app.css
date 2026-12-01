@@ -142,6 +142,33 @@ radial-gradient(900px 520px at 88% 30%,#7A0F19,transparent 70%),#0B0B0C}
 .band{background:linear-gradient(90deg,#0B0B0C 20%,rgba(11,11,12,.5)),var(--photo) right 25%/cover no-repeat,radial-gradient(700px 300px at 90% 0,#7A0F19,transparent 70%);border-bottom:1px solid var(--line);padding:40px 0}
 .band.m{--photo:url('img/hero-m.jpg')}.band.f{--photo:url('img/hero-f.jpg')}
 
+/* Bakhyt (week 14): QR pass, camera scanner, turnstile screen */
+.qrbox{background:#fff;border-radius:18px;padding:6px;display:flex;justify-content:center}
+.qrbox .qr{display:block;width:min(100%,300px);height:auto;image-rendering:pixelated}
+.scanner,.gatecam{position:relative;overflow:hidden;border-radius:var(--r);background:#000;aspect-ratio:4/3}
+.scanner video,.gatecam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanner .close{position:absolute;left:auto;right:10px;top:10px;background:rgba(0,0,0,.5);color:#fff;border:0}
+.aim{position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;pointer-events:none;
+box-shadow:0 0 0 2000px rgba(0,0,0,.35);outline:3px solid rgba(255,255,255,.9);outline-offset:-3px}
+.gate{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;max-width:720px;margin:0 auto}
+.gatehead{display:flex;justify-content:space-between;align-items:center;width:100%}
+.brandline{display:flex;align-items:center;gap:10px;font:700 26px var(--display);letter-spacing:.06em}
+.gatecam{width:100%;max-width:560px}
+.gatecam #start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.gate[data-state=idle] .aim{display:none}
+.gatemsg h1{font:700 clamp(28px,5vw,44px)/1.1 'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.gatemsg p{color:var(--mute);font-size:18px;margin-top:8px}
+.gateflash{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:24px;text-align:center}
+.gateflash svg{width:min(36vw,220px);height:auto;display:none}
+.gateflash h2{font:700 clamp(34px,7vw,72px)/1.05 'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.gateflash p{font-size:clamp(18px,3vw,26px);opacity:.92}
+.gate[data-state=ok] .gateflash{display:flex;background:radial-gradient(circle at 50% 40%,#2BC275,#0E7A45);animation:flash .25s ease-out}
+.gate[data-state=no] .gateflash{display:flex;background:radial-gradient(circle at 50% 40%,#FF4655,#9E0F1C);animation:flash .25s ease-out}
+.gate[data-state=ok] .ok,.gate[data-state=no] .no{display:block}
+@keyframes flash{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.gatelog{width:100%;text-align:left}
+.kiosk .top,.kiosk .tabbar,.kiosk footer{display:none}.kiosk main{padding:24px 0}
+
 /* Ruslan (week 14): class management */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip-pick>span{padding:10px 14px;font-size:14px;border-width:1px}

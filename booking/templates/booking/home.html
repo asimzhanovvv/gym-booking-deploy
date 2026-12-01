@@ -6,11 +6,11 @@
 
 {% if not membership %}<section class="promo">
 <span class="tag">{% if pending %}Waiting for cash payment{% else %}Start today{% endif %}</span>
-<h2>{% if pending %}{{ pending.plan.name }} · show your barcode at the front desk{% else %}One membership: gym + group classes from <span class="red">{{ plans.0.price|floatformat:0 }} ₸</span>{% endif %}</h2>
+<h2>{% if pending %}{{ pending.plan.name }} · show your QR code at the front desk{% else %}One membership: gym + group classes from <span class="red">{{ plans.0.price|floatformat:0 }} ₸</span>{% endif %}</h2>
 <ul><li><svg width="20" height="20" aria-hidden="true"><use href="#i-cal"/></svg>Group classes included</li>
-<li><svg width="20" height="20" aria-hidden="true"><use href="#i-code"/></svg>Entry by barcode from the app</li>
+<li><svg width="20" height="20" aria-hidden="true"><use href="#i-code"/></svg>Entry by QR code from the app</li>
 <li><svg width="20" height="20" aria-hidden="true"><use href="#i-chart"/></svg>All your progress in the app</li></ul>
-<a class="btn wide" href="{% if pending %}{% url 'pass' %}{% else %}{% url 'plans' %}{% endif %}">{% if pending %}Show barcode{% else %}Choose a plan{% endif %}</a></section>{% endif %}
+<a class="btn wide" href="{% if pending %}{% url 'pass' %}{% else %}{% url 'plans' %}{% endif %}">{% if pending %}Show QR code{% else %}Choose a plan{% endif %}</a></section>{% endif %}
 
 <section class="burn">
 <svg class="big" viewBox="0 0 24 24" aria-hidden="true" style="color:rgba(255,190,120,.35)"><use href="#i-flame"/></svg>

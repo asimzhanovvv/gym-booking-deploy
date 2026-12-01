@@ -4,6 +4,6 @@
 {% if current %}<div class="card"><div class="between"><span class="tag">Your membership</span><span class="pill on">active</span></div>
 <h2 class="h2">{{ current.plan.name }}</h2><p class="mute">Valid until {{ current.end_date|date:"d.m.Y" }}. You can choose the next plan when this one ends.</p>
 <a class="btn ghost" href="{% url 'pass' %}" style="align-self:flex-start">Open my pass</a></div>
-{% else %}{% if pending %}<div class="card dash"><span class="tag">Waiting for cash payment</span><p>{{ pending.plan.name }} is reserved. Show your barcode at the front desk, or pick another way to pay below.</p></div>{% endif %}
+{% else %}{% if pending %}<div class="card dash"><span class="tag">Waiting for cash payment</span><p>{{ pending.plan.name }} is reserved. Show your QR code at the front desk, or pick another way to pay below.</p></div>{% endif %}
 {% include "booking/_plans.html" %}{% endif %}
 </div>{% endblock %}

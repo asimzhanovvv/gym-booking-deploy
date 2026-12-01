@@ -21,7 +21,10 @@ Business rules of the system (one place for all rules).
                       checks that a trainer or a hall is not busy at the same time; members get a notification
   cancel_class()      the class does not take place: bookings cancelled, queue closed, everybody notified
   reassign_trainer()  trainer is ill / left: his future classes go to another trainer (busy ones are skipped)
-  get_role()          Bakhyt  · member / trainer / reception / admin
+  (week 14) Bakhyt · QR pass with a signature (passcode.py), camera scanner at the front desk,
+  gate_check()        turnstile tablet: signed QR only -> green (visit counted) / red (reason), every scan logged
+  reissue_pass()      new QR code, the old one stops working
+  get_role()          Bakhyt  · member / trainer / reception / admin / gate
   (week 13) Bakhyt: every new visit and attended class gives flames, see gamification.py
   mark_attendance()   Bakhyt  · trainer marks attended / no-show only in own classes
 """
@@ -184,7 +187,12 @@ def activate_cash(staff, membership_id):
 
 # ---------------------------------------------------------------- Ruslan: entry to the gym by barcode
 def find_member(code):
-    """Barcode digits (8 digit member code) or email typed by hand."""
+    """QR code of the pass (week 14), 8 digit member code or email typed by hand."""
+    from .passcode import read_scan
+    try:
+        code, _signed = read_scan(code)
+    except ValueError:
+        raise BookingError("BAD_QR", "This QR code is not valid. Ask the member to open the pass in the app again")
     code = (code or "").strip().lower()
     try:
         if "@" in code:
@@ -298,7 +306,7 @@ def delete_account(user):
 
 
 # ---------------------------------------------------------------- Ruslan: staff accounts (week 13)
-STAFF_ROLES = ("trainer", "reception", "admin")      # trainer / front desk (cashier) / manager
+STAFF_ROLES = ("trainer", "reception", "admin", "gate")   # trainer / front desk (cashier) / manager / turnstile (week 14 · Bakhyt)
 
 
 def temp_password():
@@ -717,3 +725,54 @@ def reassign_trainer(admin, from_id, to_id, day_from=None, day_to=None):
         _notify_trainers(moved[0], f"You got {len(moved)} classes of {old.full_name}", [new])
         _notify_trainers(moved[0], f"Your {len(moved)} classes were given to {new.full_name}", [old])
     return moved, skipped
+
+
+# ---------------------------------------------------------------- Bakhyt (week 14): QR scanners, turnstile
+def log_scan(place, staff, user, ok, result):
+    from .models import ScanLog
+    return ScanLog.objects.create(place=place, scanned_by=staff if staff and staff.is_authenticated else None,
+                                  user=user, ok=ok, result=result)
+
+
+def gate_check(staff, text):
+    """The turnstile reads a QR code. Only a signed QR of our app opens it.
+    Returns a dict for the screen: ok (green / red), name, title, detail. The visit and today's classes are
+    counted by check_in() exactly like at the front desk."""
+    from .passcode import read_scan
+    try:
+        code, signed = read_scan(text)
+    except ValueError:
+        log_scan("gate", staff, None, False, "BAD_QR")
+        return {"ok": False, "title": "QR code is not valid", "detail": "Open the pass in the QUAT app again"}
+    if not signed:
+        log_scan("gate", staff, None, False, "NOT_OUR_QR")
+        return {"ok": False, "title": "This is not a QUAT pass", "detail": "Show the QR code from the app"}
+    try:
+        user = find_member(code)
+    except BookingError:
+        log_scan("gate", staff, None, False, "MEMBER_NOT_FOUND")
+        return {"ok": False, "title": "Member not found", "detail": "Please go to the front desk"}
+    name = user.first_name or user.username
+    if not user.is_active:
+        log_scan("gate", staff, user, False, "ACCOUNT_CLOSED")
+        return {"ok": False, "name": name, "title": "Account is closed", "detail": "Please go to the front desk"}
+    try:
+        visit, counted = check_in(staff, code)
+    except BookingError as e:
+        log_scan("gate", staff, user, False, e.code)
+        return {"ok": False, "name": name, "title": e.message, "detail": "Please go to the front desk"}
+    log_scan("gate", staff, user, True, "visit" if counted else "again")
+    left = visit.membership.visits_left()
+    if counted:
+        detail = "Visit counted" + (f" · {left} visits left" if left is not None else "")
+    else:
+        detail = "Already counted today"
+    return {"ok": True, "name": name, "title": f"Welcome, {name}!", "detail": detail}
+
+
+def reissue_pass(user):
+    """New QR code: lost phone, a screenshot was shared. Old QR codes are refused from now on."""
+    profile = user.profile
+    profile.pass_version += 1
+    profile.save(update_fields=["pass_version"])
+    return profile

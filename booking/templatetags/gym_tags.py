@@ -1,4 +1,5 @@
-"""Barcode of the member code · Radmir. Interleaved 2 of 5 (ITF): digits only, any scanner reads it."""
+"""Barcode of the member code · Radmir. Interleaved 2 of 5 (ITF): digits only, any scanner reads it.
+Week 14 · Bakhyt: {% qrcode profile %} = QR code with the signed pass (booking/passcode.py), drawn by segno as SVG."""
 from django import template
 from django.utils.safestring import mark_safe
 
@@ -34,3 +35,12 @@ def barcode(code, height=110):
         f'<svg class="barcode" role="img" aria-label="Member barcode {code}" viewBox="0 0 {total} {height + 24}" '
         f'xmlns="http://www.w3.org/2000/svg"><rect width="{total}" height="{height + 24}" fill="#fff"/>'
         f'<g fill="#000">{"".join(rects)}</g></svg>')
+
+
+@register.simple_tag
+def qrcode(profile):
+    import segno
+    from ..passcode import qr_payload
+    qr = segno.make(qr_payload(profile), error="m")
+    svg = qr.svg_inline(scale=10, border=2, dark="#0B0B0C", light="#FFFFFF", omitsize=True)
+    return mark_safe(svg.replace("<svg ", f'<svg class="qr" role="img" aria-label="Member QR code {profile.code}" ', 1))
