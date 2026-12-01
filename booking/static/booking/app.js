@@ -51,13 +51,20 @@
       for (var i = 0; i < geo.tabs.length; i++) if (x >= geo.tabs[i].l && x <= geo.tabs[i].r) return geo.tabs[i].a;
       return null;
     }
-    var hovered = null;
+    var hovered = null, preTimer = 0;
+    function prefetch(a) {                         // start loading the page before the finger is released
+      if (!a || a === current) return;
+      var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (sw) sw.postMessage({ prefetch: a.href });
+    }
     function hover(t) {
       if (t === hovered) return;
       if (hovered) hovered.classList.remove('hover');
       if (t) t.classList.add('hover');
       hovered = t;
       tint(t || current);
+      clearTimeout(preTimer);                      // sliding: only the tab the finger stays on is loaded
+      if (t && drag) preTimer = setTimeout(function () { prefetch(t); }, 140);
     }
 
     bar.classList.add('no-anim');
@@ -76,6 +83,7 @@
       bar.classList.add('pressing', 'dragging');
       follow(e.clientX);
       hover(tabAt(e.clientX));
+      prefetch(tabAt(e.clientX));                  // a tap: loading starts on touch, not on release
     });
     bar.addEventListener('pointermove', function (e) {
       if (!drag) return;
@@ -99,11 +107,22 @@
         moveTo(leftFor(t)); tint(t);
         tabs.forEach(function (a) { a.classList.toggle('on', a === t); });
         current = t;
-        setTimeout(function () { location.href = t.href; }, 120);   // let the lens arrive first
+        prefetch(t);
+        document.documentElement.classList.add('leaving');          // thin loading line at the top
+        location.href = t.href;                    // at once: the lens keeps moving while the page loads
       } else if (current) {
         moveTo(leftFor(current)); tint(current);
       }
     }
+    var first = current;                           // back with the swipe: the page comes from memory,
+    addEventListener('pageshow', function (e) {    // so put the lens back on the tab of this page
+      if (!e.persisted) return;
+      document.documentElement.classList.remove('leaving');
+      current = first;
+      tabs.forEach(function (a) { a.classList.toggle('on', a === first); });
+      bar.classList.add('no-anim'); place(first);
+      requestAnimationFrame(function () { bar.classList.remove('no-anim'); });
+    });
     bar.addEventListener('pointerup', function (e) { end(e, false); });
     bar.addEventListener('pointercancel', function (e) { end(e, true); });
     // pointer events already navigate; the normal click stays for the keyboard (Enter on a focused tab)

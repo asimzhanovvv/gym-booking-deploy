@@ -442,3 +442,7 @@ input,select,textarea{font-size:max(16px,1em)}            /* iPhone does not zoo
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--panel)}}
 /* smooth change of the theme */
 html.theming,html.theming *{transition:background-color .25s,color .25s,border-color .25s!important}
+/* week 14: loading line while the next page is on its way (the tab bar sets html.leaving) */
+html.leaving::before{content:"";position:fixed;z-index:100;top:env(safe-area-inset-top,0px);left:0;right:0;height:3px;background:var(--red-hi);
+transform-origin:left;transform:scaleX(0);animation:leaving 1.6s cubic-bezier(.1,.7,.2,1) forwards;pointer-events:none}
+@keyframes leaving{to{transform:scaleX(.9)}}
