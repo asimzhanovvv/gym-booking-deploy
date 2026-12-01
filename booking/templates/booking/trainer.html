@@ -1,5 +1,5 @@
 {% extends "booking/base.html" %}{% block title %}My classes · QUAT gym{% endblock %}{% block content %}<div class="stack gap40">
-<div class="split" style="align-items:flex-end"><h1 class="display grow">{% if role == "admin" %}Trainers' classes{% else %}My classes{% endif %}</h1>
+<div class="split" style="align-items:flex-end"><h1 class="display grow">{% if role == "admin" %}Trainer classes{% else %}My classes{% endif %}</h1>
 <p class="side mute" style="font-size:18px">Who is in the gym comes from the pass scan at the turnstile or the front desk. Nothing to mark by hand: change it only if somebody came without a scan.</p></div>
 {% for s in sessions %}<section class="roster {% if s.live %}live{% endif %}">
 <header><div class="stack gap8"><span class="tag">{% if s.live %}Now{% elif s.over %}Finished{% else %}{{ s.start_time|date:"D d.m" }}{% endif %} · {{ s.start_time|date:"H:i" }}-{{ s.end_time|date:"H:i" }}{% if s.room %} · {{ s.room }}{% endif %}</span>

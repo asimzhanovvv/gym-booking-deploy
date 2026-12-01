@@ -30,11 +30,11 @@ TABS = {
     # week 14 · Ruslan: "Classes" = schedule management (create, trainers, cancel); the public schedule is lit by it too
     "gate": [("gate", "Gate", "qr", False, ("gate",)),
              ("profile", "Profile", "user", False, ("profile", "notifications", "password_change"))],
-    "admin": [("report", "Reports", "chart", False, ("report",)),
+    "admin": [("report", "Reports", "chart", False, ("report", "month_report")),
               ("desk", "Desk", "qr", False, ("desk", "gate")),
               ("classes", "Classes", "cal", False, ("classes", "class_edit", "schedule", "trainers", "my_bookings")),
               ("staff", "Staff", "whistle", False, ("staff", "password_change", "profile", "notifications")),
-              ("trainer", "Trainers' classes", "check", False, ("trainer",))],
+              ("trainer", "Trainer classes", "check", False, ("trainer",))],
     "guest": [("schedule", "Classes", "cal", False, ("schedule",)),
               ("plans", "Plans", "card", False, ("plans", "checkout")),
               ("trainers", "Trainers", "whistle", False, ("trainers",)),

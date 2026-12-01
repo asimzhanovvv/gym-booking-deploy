@@ -423,3 +423,95 @@ class Week14Tests(Base):
         self.assertEqual(w.source, "plan")
         self.assertLess(len(before & {i["id"] for i in w.items}), len(before))
         self.assertContains(self.client.get("/workouts/"), "AI is not connected on this server yet")
+
+    # ---------------- Nizhat: live class ring, quotes, rating, trainer statistics, month report (FR34)
+    def test_nizhat_FR34_live_ring_after_scan_and_100_quotes(self):
+        from .class_live import quotes, quotes_for
+        from .models import Booking
+        from .services import check_in
+        self.assertEqual(len(quotes()), 100)
+        self.assertTrue(all(set(q) == {"en", "ru", "kk", "zh"} for q in quotes()))
+        self.assertEqual(quotes_for("ru", 5), quotes_for("ru", 5))                 # same order for one class
+        now = timezone.now()
+        live = ClassSession.objects.create(trainer=self.trainer, class_name="Boxing", capacity=5,
+                                           start_time=now - timedelta(minutes=10), duration_min=60)
+        Booking.objects.create(user=self.m[0], session=live)
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertNotContains(self.client.get("/my/"), 'id="live"')              # booked, but not in the gym
+        check_in(self.new_user("desk@gym.kz", "reception", "Desk"), self.m[0].profile.code)
+        r = self.client.get("/my/")
+        self.assertContains(r, 'id="live"')
+        self.assertContains(r, "Well done! Keep it up!")
+        self.assertContains(r, 'id="quotelist"')
+
+    def test_nizhat_FR34_rate_class_once_and_notification(self):
+        from .models import Booking
+        past = ClassSession.objects.create(trainer=self.trainer, class_name="Pilates", capacity=5,
+                                           start_time=timezone.now() - timedelta(hours=3))
+        b = Booking.objects.create(user=self.m[0], session=past, status="attended")
+        self.client.login(username="m1@gym.kz", password="gym12345")
+        self.assertContains(self.client.get("/my/"), "Rate the class")
+        self.assertTrue(self.m[0].notifications.filter(link=f"/my/?rate={b.id}").exists())
+        self.client.get("/my/")
+        self.assertEqual(self.m[0].notifications.filter(link=f"/my/?rate={b.id}").count(), 1)   # only once
+        r = self.client.post(f"/my/rate/{b.id}/", {"stars": "4", "comment": "Nice"}, follow=True)
+        self.assertContains(r, "Thank you!")
+        r = self.client.post(f"/my/rate/{b.id}/", {"stars": "5"}, follow=True)
+        self.assertContains(r, "You already rated this class")
+        other = Booking.objects.create(user=self.m[1], session=self.yoga)              # future class
+        self.client.login(username="m2@gym.kz", password="gym12345")
+        r = self.client.post(f"/my/rate/{other.id}/", {"stars": "5"}, follow=True)
+        self.assertContains(r, "You can rate a class after you attended it")
+
+    def make_month(self, name, trainer, fill, stars, queue=0, n=4):
+        from .models import Booking, ClassRating, WaitlistEntry
+        start = timezone.now() - timedelta(days=10)
+        people = [self.member(100 + i) for i in range(fill + queue)]
+        for k in range(n):
+            s = ClassSession.objects.create(trainer=trainer, class_name=name, capacity=10,
+                                            start_time=start - timedelta(hours=k))
+            for u in people[:fill]:
+                b = Booking.objects.create(user=u, session=s, status="attended")
+                ClassRating.objects.create(booking=b, stars=stars)
+            for u in people[fill:]:
+                WaitlistEntry.objects.create(user=u, session=s, status="expired")
+        return people
+
+    def test_nizhat_FR34_month_report_rules(self):
+        from .class_live import class_advice, month_report, trainer_advice
+        base = {"sessions": 4, "queue": 0, "queue_per_class": 0, "ratings": 10, "show": 90}
+        self.assertEqual(class_advice({**base, "fill": 95, "rating": 4.8, "queue": 9, "queue_per_class": 2.2})[0], "add")
+        self.assertEqual(class_advice({**base, "fill": 30, "rating": 3.0})[0], "remove")
+        self.assertEqual(class_advice({**base, "fill": 30, "rating": 4.5})[0], "change")
+        self.assertEqual(class_advice({**base, "fill": 70, "rating": 4.6})[0], "ok")
+        self.assertEqual(trainer_advice({**base, "fill": 80, "rating": 4.8})[0], "top")
+        self.assertEqual(trainer_advice({**base, "fill": 30, "rating": 3.0})[0], "remove")
+        self.assertEqual(trainer_advice({**base, "fill": 70, "rating": 4.0, "show": 40})[0], "change")
+        self.make_month("Boxing", self.trainer, 3, 5)
+        today = timezone.localdate()
+        d = today - timedelta(days=10)
+        rep = month_report(d.year, d.month)
+        row = [r for r in rep["classes"] if r["name"] == "Boxing"][0]
+        self.assertEqual((row["sessions"], row["fill"], row["rating"]), (4, 30, 5.0))
+        self.assertEqual(row["verdict"], "change")                                 # 30% full: low demand
+        self.admin()
+        r = self.client.get(f"/report/month/?y={d.year}&m={d.month}")
+        self.assertContains(r, "Change or remove")
+        self.assertContains(r, "Boxing")
+        self.client.get("/report/")
+        prev = today.replace(day=1) - timedelta(days=1)
+        self.assertTrue(User.objects.get(username="admin").notifications
+                        .filter(link=f"/report/month/?y={prev.year}&m={prev.month}").exists())
+
+    def test_nizhat_FR34_trainer_sees_own_rating_trend_and_advice(self):
+        t_user = self.new_user("aliya@gym.kz", "trainer", "Aliya")
+        Trainer.objects.filter(pk=self.trainer.pk).update(user=t_user)
+        self.make_month("Yoga", self.trainer, 8, 5, n=2)
+        from .models import ClassRating
+        ClassRating.objects.filter().update(comment="Best yoga ever")
+        self.client.login(username="aliya@gym.kz", password="gym12345")
+        r = self.client.get("/profile/")
+        self.assertContains(r, "Advice for you")
+        self.assertContains(r, "Great work! Members love your classes.")
+        self.assertContains(r, "Best yoga ever")
+        self.assertContains(r, "Rating by week")

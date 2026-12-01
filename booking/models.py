@@ -336,6 +336,18 @@ class WorkoutSession(models.Model):
                                               name="workout_rating_1_5")]
 
 
+class ClassRating(models.Model):
+    """Nizhat (week 14): the member rates a group class he attended (1-5 stars + comment).
+    Average of the trainer and of the class type goes to the manager's month report."""
+    booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name="rating")
+    stars = models.PositiveSmallIntegerField()
+    comment = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(stars__gte=1, stars__lte=5), name="class_rating_1_5")]
+
+
 class LoginAttempt(models.Model):
     """Bakhyt (week 13): every login try, for the brute force limit (booking/security.py)."""
     username = models.CharField(max_length=150, db_index=True)       # email that was typed

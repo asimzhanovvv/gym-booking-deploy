@@ -212,11 +212,38 @@ def cancel_view(request, booking_id):
 
 @login_required
 def my_bookings(request):
+    from . import class_live
+    from .i18n import get_lang
     queue = list(request.user.waitlist.filter(status="waiting", session__start_time__gt=timezone.now())
                  .select_related("session", "session__trainer"))
-    return render(request, "booking/my_bookings.html", {
-        "bookings": request.user.bookings.select_related("session", "session__trainer").order_by("-session__start_time"),
-        "queue": queue})
+    class_live.rating_prompts(request.user)                       # Nizhat (week 14): rate the classes
+    live = class_live.live_class(request.user)
+    now = timezone.now()
+    bookings = list(request.user.bookings.select_related("session", "session__trainer", "rating")
+                    .order_by("-session__start_time")[:60])
+    for b in bookings:
+        b.rated = getattr(b, "rating", None) if hasattr(b, "rating") else None
+        b.can_rate = (b.status == "attended" and b.rated is None and b.session.end_time() <= now
+                      and b.session.end_time() > now - timedelta(days=class_live.RATE_DAYS))
+    ctx = {"bookings": bookings, "queue": queue, "live": live, "rate_id": to_int(request.GET.get("rate"))}
+    if live:
+        s = live.session
+        ctx.update({"live_start": int(s.start_time.timestamp()), "live_end": int(s.end_time().timestamp()),
+                    "quotes": class_live.quotes_for(get_lang(request), live.id), "quote_every": class_live.QUOTE_EVERY_MIN})
+    return render(request, "booking/my_bookings.html", ctx)
+
+
+@login_required
+def rate_class_view(request, booking_id):
+    """Nizhat (week 14): 1-5 stars + comment for a group class the member attended."""
+    from . import class_live
+    if request.method == "POST":
+        try:
+            class_live.rate_class(request.user, booking_id, request.POST.get("stars"), request.POST.get("comment", ""))
+            messages.success(request, "Thank you! The trainer and the manager see your rating.")
+        except BookingError as e:
+            messages.error(request, e.message)
+    return redirect("my_bookings")
 
 
 # ---------------------------------------------------------------- membership: plans, checkout
@@ -322,6 +349,12 @@ def profile_view(request):
     if get_role(request.user) != "member" or tab not in ("stats", "membership", "edit"):
         tab = "edit"                                                 # staff: only personal data
     ctx = {"profile": profile, "goals": MemberProfile.GOAL, "tab": tab}
+    trainer = getattr(request.user, "trainer", None)
+    if get_role(request.user) == "trainer" and trainer:            # Nizhat (week 14): the trainer sees his results
+        from . import class_live
+        from .i18n import get_lang
+        ctx["coach"] = class_live.trainer_page(trainer)
+        ctx["coach_quote"] = class_live.quotes_for(get_lang(request), str(timezone.localdate()))[0]
     if get_role(request.user) == "member":
         today = timezone.localdate()
         year, month = to_int(request.GET.get("y")) or today.year, to_int(request.GET.get("m")) or today.month
@@ -631,7 +664,18 @@ def report_view(request):
         r["pct"] = round(100 * r["no_shows"] / r["total"], 1) if r["total"] else 0
     revenue = (Payment.objects.filter(status="paid").values("membership__plan__name", "method")
                .annotate(n=Count("id"), total=Sum("amount")).order_by("-total"))
+    from . import class_live                                            # Nizhat (week 14)
+    class_live.notify_month_report()
+    today = timezone.localdate()
+    trainers = []
+    for t in Trainer.objects.order_by("full_name"):
+        r = class_live.trainer_stats(t, today - timedelta(days=30), today + timedelta(days=1))
+        if r["sessions"]:
+            r["trainer"] = t
+            trainers.append(r)
+    prev = today.replace(day=1) - timedelta(days=1)
     return render(request, "booking/report.html", {
+        "trainers": trainers, "prev_month": prev,
         "dash": stats.club_dashboard(),                                     # Nizhat (week 13): dashboard
         "winners": {"f": gamification.leaderboard("f", limit=gamification.PRIZE_PLACES),
                     "m": gamification.leaderboard("m", limit=gamification.PRIZE_PLACES)},
@@ -916,3 +960,18 @@ def reissue_pass_view(request):
             reissue_pass(request.user)
             messages.success(request, "New QR code issued. The old one does not work any more.")
     return redirect("pass")
+
+
+# ---------------------------------------------------------------- Nizhat (week 14): month report for the manager
+@staff_member_required
+def month_report_view(request):
+    from . import class_live
+    today = timezone.localdate()
+    prev = today.replace(day=1) - timedelta(days=1)
+    year, month = to_int(request.GET.get("y")) or prev.year, to_int(request.GET.get("m")) or prev.month
+    if not 1 <= month <= 12:
+        year, month = prev.year, prev.month
+    rep = class_live.month_report(year, month)
+    rep.update({"prev": stats.shift_month(year, month, -1), "next": stats.shift_month(year, month, 1),
+                "title": f"{rep['start']:%B %Y}"})
+    return render(request, "booking/month_report.html", rep)

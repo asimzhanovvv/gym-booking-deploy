@@ -57,6 +57,21 @@
 <a class="btn ghost" style="align-self:flex-start" href="{% url 'my_bookings' %}">My class bookings</a>
 {% endif %}
 
+{% if coach %}<section class="stack gap40 coach">
+<div class="card coachtip {{ coach.verdict }}"><span class="tag">Advice for you · last 30 days</span><p class="coachtext">{{ coach.tip }}</p>
+<p class="mute quote">{{ coach_quote }}</p></div>
+<div class="grid g4">
+<div class="kpi"><span class="tag">Rating</span><div class="num">{% if coach.stats.rating %}{{ coach.stats.rating }}<span class="red" style="font-size:.6em"> ★</span>{% else %}-{% endif %}</div><span class="mute">{{ coach.stats.ratings }} ratings</span></div>
+<div class="kpi"><span class="tag">Classes</span><div class="num">{{ coach.stats.sessions }}</div><span class="mute">{{ coach.stats.came }} people came</span></div>
+<div class="kpi"><span class="tag">Fill rate</span><div class="num">{{ coach.stats.fill }}%</div><span class="mute">places taken</span></div>
+<div class="kpi"><span class="tag">Show rate</span><div class="num">{% if coach.stats.show is None %}-{% else %}{{ coach.stats.show }}%{% endif %}</div><span class="mute">booked and came</span></div></div>
+<section class="card"><div class="between"><span class="tag">Rating by week · 8 weeks</span>{% if coach.trend is not None %}<span class="mono {% if coach.trend < 0 %}red{% endif %}">{% if coach.trend > 0 %}+{% endif %}{{ coach.trend }}</span>{% endif %}</div>
+<div class="bars">{% for w in coach.weeks %}<div><i class="{% if not w.avg %}zero{% endif %}" style="height:{{ w.pct }}%"></i><span>{% if w.avg %}{{ w.avg }}{% else %}-{% endif %}</span></div>{% endfor %}</div></section>
+<section class="stack"><h2 class="h2">What members say</h2>
+<div class="grid g2">{% for c in coach.comments %}<blockquote class="card review"><span class="red">{% for i in "12345" %}{% if forloop.counter <= c.stars %}★{% else %}☆{% endif %}{% endfor %}</span><p>“{{ c.comment }}”</p>
+<span class="mute">{{ c.booking.user.first_name }} · {{ c.booking.session.class_name }} · {{ c.booking.session.start_time|date:"d.m" }}</span></blockquote>{% empty %}<p class="mute">No comments yet. They appear after the members rate your classes.</p>{% endfor %}</div></section>
+</section>{% endif %}
+
 {% if tab == "edit" %}
 <div class="split">
 <form method="post" class="grow form">{% csrf_token %}<h2 class="h2">Personal data</h2>
