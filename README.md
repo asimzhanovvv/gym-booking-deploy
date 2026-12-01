@@ -57,7 +57,7 @@ Aim, objectives, competitors, SWOT: [docs/project_overview.md](docs/project_over
 | Search: classes, trainers, plans in any language; exercise library search and filters | Works |
 | Admin panel: CRUD for every table, staff accounts, roles (403) | Works |
 
-Details: [WHO_DID_WHAT.md](WHO_DID_WHAT.md) · Week 14 report: [docs/WEEK14_TEAM_REPORT.md](docs/WEEK14_TEAM_REPORT.md) · Week 13 report and speaking notes: [docs/WEEK13_TEAM_REPORT.md](docs/WEEK13_TEAM_REPORT.md) · Week 12: [docs/WEEK12_TEAM_REPORT.md](docs/WEEK12_TEAM_REPORT.md)
+Details: [WHO_DID_WHAT.md](WHO_DID_WHAT.md) · Week 14 report: [docs/WEEK14_TEAM_REPORT.md](docs/WEEK14_TEAM_REPORT.md) · Week 13 report: [docs/WEEK13_TEAM_REPORT.md](docs/WEEK13_TEAM_REPORT.md) · Week 12: [docs/WEEK12_TEAM_REPORT.md](docs/WEEK12_TEAM_REPORT.md)
 
 Payments are a demo, no real money is charged.
 Exercise photos: free-exercise-db (public domain). QR reader for iPhone: jsQR (Apache 2.0).

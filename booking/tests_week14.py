@@ -283,6 +283,13 @@ class Week14Tests(Base):
 
     # ---------------- Radmir: trainer sees who is in the gym by the scan (FR35)
     def test_radmir_FR35_trainer_sees_scanned_people_at_once(self):
+        # fixed time 10:00 local, so the class at +5 hours is always on the same day
+        from unittest import mock
+        ten = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
+        with mock.patch("django.utils.timezone.now", return_value=ten):
+            self._trainer_sees_scanned_people()
+
+    def _trainer_sees_scanned_people(self):
         from .models import Booking
         from .services import check_in
         t_user = self.new_user("aliya@gym.kz", "trainer", "Aliya")
