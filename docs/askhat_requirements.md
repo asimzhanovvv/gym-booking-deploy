@@ -38,6 +38,14 @@ The test column is the name of the automated test in `booking/tests.py` (it cont
 | FR-25 | Waiting list | Full class: join the queue (until 2 hours before); a cancel books the first in the queue automatically + notification; members without a membership are skipped | Radmir | Done | radmir_FR25 (4 tests) |
 | FR-26 | Cancelled payment | Cash reservation can be cancelled; paid membership refunded within 3 days if not used; future bookings cancelled | Radmir | Done | radmir_FR26 (3 tests) |
 | FR-27 | Gamification | +1 flame per gym day, +1 per class, +2 weekly goal (3 days); streak in weeks; levels; monthly rating men / women | Bakhyt | Done | bakhyt_FR27 (4 tests) |
+| FR-28 | Light theme, language kept | Dark / light / system theme; the chosen language stays after log out and on a new device; computer: tabs in the header, phone: tab bar | Radmir | Done (week 14) | radmir_FR28 (3 tests) |
+| FR-29 | Classes and trainers managed by the manager | Create a class once or every week; main trainer + co-trainers; change trainer / time with notifications; trainer and hall cannot be busy twice; cancel a class; move classes of a blocked trainer | Ruslan | Done (week 14) | ruslan_FR29 (7 tests) |
+| FR-30 | QR pass and turnstile | Signed QR in the pass; the turnstile accepts only signed QR: green = visit counted, red = reason; front desk scans with the camera; new QR code stops the old one; every scan is logged | Bakhyt | Done (week 14) | bakhyt_FR30 (4 tests) |
+| FR-31 | Exercise library | 45 exercises with photo, description in 4 languages, muscles, level, equipment, stars for the goal; filters; favorites | Askhat | Done (week 14) | askhat_FR31 (2 tests) |
+| FR-32 | Personal training | One tab with group classes; group classes suggested first; program by days per week (split advice); workout of the day from the research table with favorites and variety; start, tick, finish with 1-5 stars | Askhat | Done (week 14) | askhat_FR32 (4 tests) |
+| FR-33 | AI trainer (OpenRouter) | AI rebuilds the workout of the day only from our exercise list, checked JSON; up to 3 redos a day with the member's wish; works without AI | Radmir | Done (week 14) | radmir_FR33 (3 tests) |
+| FR-34 | Live class and ratings | Ring with time left + a motivating line every 5 minutes; at the end "well done" + 1-5 stars; trainer statistics with weekly trend and advice; month report with advice for the manager | Nizhat | Done (week 14) | nizhat_FR34 (4 tests) |
+| FR-35 | Trainer sees who came | "My classes": the pass scan of every booked person at once, manual change only without a scan | Radmir | Done (week 14) | radmir_FR35 (1 test) |
 
 ## Non-functional requirements
 | ID | Requirement |
@@ -45,7 +53,7 @@ The test column is the name of the automated test in `booking/tests.py` (it cont
 | NFR-01 Security | Passwords hashed (PBKDF2-SHA256 with salt); CSRF token in every form; pages checked by role |
 | NFR-02 Integrity | Booking, payment and entry rules run inside database transactions; unique constraints in the database |
 | NFR-03 Usability | Every error is a human message in the chosen language; works on a phone screen |
-| NFR-04 Testability | 61 automated tests, one click run, about 2 seconds |
+| NFR-04 Testability | 90 automated tests (week 14), one click run, about 3 seconds |
 | NFR-05 Availability | Public HTTPS server (Oracle Cloud), restarts by itself (systemd), nightly database copy; the pass works offline |
 | NFR-06 Privacy | The rating shows only first name + first letter of the last name; secret keys only in .env on the server |
 
@@ -59,3 +67,7 @@ The test column is the name of the automated test in `booking/tests.py` (it cont
 7. Money back only within 3 days after the payment and only if the membership was not used.
 8. One flame per gym day, like one counted visit per day.
 9. A staff password made by the manager is temporary and must be changed at the first login.
+10. (week 14) A trainer and a hall cannot have two classes at the same time.
+11. (week 14) The turnstile opens only for a signed QR code of the app; a lost pass is replaced by a new QR code.
+12. (week 14) The AI may choose only exercises from our list; at most 3 AI redos of the workout per member per day.
+13. (week 14) A group class can be rated once, after the member attended it, during 3 days.
