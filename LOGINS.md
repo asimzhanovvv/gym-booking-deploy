@@ -1,31 +1,31 @@
-# Logins · Gym Booking System (test data) · Week 13
+# Logins · Gym Booking System (test data) · Week 14
 
 Site: http://127.0.0.1:8000 · Admin panel: /admin · password for everyone except admin: **gym12345**
-Run `reset_data.bat` first: the test data now has 5 weeks of gym visits, past classes, flames, weights and a waiting list.
+Run `reset_data.bat` first: test data has 8 weeks of classes with ratings, visits, flames, weights, a waiting list, workouts.
 
 | Role | Login | Opens after login | What to show |
 |---|---|---|---|
-| Member, active, 33 flames, streak, weight history | member1@gym.kz | Home | Flames tab, Profile: calendar, rings, charts. Pass: barcode (works offline) |
-| Member, 12 visits plan | member3@gym.kz | Home | "12 visits left", goes down by one per day at the front desk |
+| Member, active, lose weight, favorites, 2 rated workouts | member1@gym.kz | Home | Training -> Personal · AI: workout of the day, Redo with AI, Program, Exercises (♥). Pass: QR |
+| Member booked in Boxing today | member2@gym.kz | Home | scan at the gate -> Training -> My bookings: ring with the time left + lines |
 | Member in the waiting list of Pilates | member12@gym.kz | Home | My bookings: "#1 in queue" |
 | Member booked in Pilates (full 2/2) | member10@gym.kz | Home | cancel Pilates -> member12 gets the place + notification |
-| Member, active, not in Pilates | member13@gym.kz | Home | Pilates: "Join waiting list" |
-| Member without membership | member18@gym.kz | Home | choose a plan -> card -> Profile -> My membership -> "Cancel and get money back" |
-| Member waiting for cash | member20@gym.kz | Home | front desk activates or cancels the reservation |
-| Expired member | expired@gym.kz | Home | booking rejected: "You need an active membership" |
-| Trainer | daniyar@gym.kz | Attendance | Boxing today: marks come from the pass scan, can change by hand |
-| Front desk / cashier | reception@gym.kz | Front desk | scan / type code (member2 = 10000005), Check in, cash |
-| Manager | manager@gym.kz | Reports | dashboard, staff, admin panel (Managers group) |
-| Admin | admin / admin12345 | Reports | everything, /staff/ to add staff |
+| Member without membership | member18@gym.kz | Home | gate: red "No active membership" |
+| Member waiting for cash | member20@gym.kz | Home | front desk activates or cancels |
+| Trainer, high ratings | aliya@gym.kz | My classes | Profile: advice, rating trend, comments |
+| Trainer, Boxing today | daniyar@gym.kz | My classes | who is in the gym by the scan (green dots) |
+| Trainer, co-trainer of Functional | marat@gym.kz | My classes | HIIT every week + Functional as co-trainer |
+| Front desk / cashier | reception@gym.kz | Front desk | Scan with camera, Turnstile screen, cash |
+| Turnstile tablet | gate@gym.kz | Gate | full screen camera: green / red |
+| Manager | manager@gym.kz | Reports | Classes (create / change trainer / cancel), Month report, Staff |
+| Admin | admin / admin12345 | Reports | everything |
 
-Member code = 10000000 + user id, printed under the barcode. A USB barcode scanner works as a keyboard.
-Login limit: 5 wrong passwords for one email = 5 minutes pause (admin: /admin/ -> Login attempts -> Unlock).
+Member code = 10000000 + user id, printed under the QR code (front desk can type it; the turnstile needs the QR).
+Camera: works on http://127.0.0.1:8000 on this computer and on the https server. Phone on http://<ip>:8000 = no camera (browser rule).
 
-## Demo in 4 minutes
-1. member13: Classes -> Pilates "Join waiting list" (#2). member10: My bookings -> cancel Pilates. member12: bell -> "You got a place in Pilates".
-2. reception: type 10000005 -> Check in. daniyar: Attendance -> Boxing: that member is "attended · pass scan".
-3. member1: Flames tab, Profile calendar. Switch RU / KZ / 中文.
-4. admin: Staff -> add a cashier -> temporary password -> log in with it -> must set a new password.
-5. Phone: open the public link -> Share -> Add to Home Screen -> the app opens without the browser bar.
-
-Data broken? Close run.bat, run reset_data.bat, wait for "Done", start run.bat again.
+## Demo in 5 minutes
+1. member2 opens Pass on the phone -> gate@gym.kz tablet (or reception -> Turnstile screen) -> green. daniyar: My classes -> green dot.
+2. member2: Training -> My bookings: ring + lines. (After the end: "Well done!" + stars.)
+3. member1: Training -> Personal · AI -> Redo with AI -> "The machine is busy" -> new workout. Start, tick, finish, 5 stars.
+4. manager: Classes -> new class every week with a co-trainer; change the trainer of Yoga -> booked members get a notification.
+5. manager: Reports -> Month report: add / change / remove, best trainers. aliya: Profile -> advice and trend.
+6. Theme: globe -> Light. Language RU -> log out -> still RU.

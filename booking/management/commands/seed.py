@@ -8,8 +8,9 @@ from django.utils import timezone
 import random
 
 from booking import gamification
-from booking.models import (AiAdvice, Booking, ClassSession, FlameEvent, GymVisit, LoginAttempt, Membership,
-                            MembershipPlan, Notification, Payment, Trainer, WaitlistEntry, WeightLog)
+from booking.models import (AiAdvice, Booking, ClassRating, ClassSession, FavoriteExercise, FlameEvent, GymVisit,
+                            LoginAttempt, Membership, MembershipPlan, Notification, Payment, ScanLog, Trainer,
+                            TrainingProgram, WaitlistEntry, WeightLog, WorkoutSession)
 from booking.services import buy_membership, create_staff, join_waitlist, register_member
 
 
@@ -30,7 +31,8 @@ class Command(BaseCommand):
         return u
 
     def handle(self, *args, **opts):
-        for model in (FlameEvent, WaitlistEntry, Notification, AiAdvice, WeightLog, LoginAttempt):
+        for model in (FlameEvent, WaitlistEntry, Notification, AiAdvice, WeightLog, LoginAttempt,      # week 14 below
+                      ClassRating, ScanLog, FavoriteExercise, WorkoutSession, TrainingProgram):
             model.objects.all().delete()
         GymVisit.objects.all().delete(); Booking.objects.all().delete(); Payment.objects.all().delete()
         Membership.objects.all().delete(); ClassSession.objects.all().delete(); Trainer.objects.all().delete()
@@ -104,13 +106,18 @@ class Command(BaseCommand):
             GymVisit.objects.filter(pk=v.pk).update(checked_at=timezone.make_aware(
                 timezone.datetime.combine(v.day, timezone.datetime.min.time()).replace(hour=hour, minute=rnd.randint(0, 59))))
 
-        for week in range(4, 0, -1):                           # past classes: attended / no-show by the scan
-            base = now - timedelta(days=7 * week)
-            for trainer, name, room, hours in ((aliya, "Yoga", "Hall A", 19), (dan, "Boxing", "Hall B", 18)):
+        for week in range(8, 0, -1):                           # past classes: attended / no-show by the scan
+            base = now - timedelta(days=7 * week)              # week 14: 8 weeks for the rating trend of the trainers
+            for trainer, name, room, hours, size, show in ((aliya, "Yoga", "Hall A", 19, 11, .85),
+                                                           (dan, "Boxing", "Hall B", 18, 6, .6)):
                 past = ClassSession.objects.create(trainer=trainer, class_name=name, room=room, capacity=12,
                                                    start_time=base.replace(hour=hours))
-                for u in rnd.sample(users[:14], 6):
-                    came = GymVisit.objects.filter(user=u, day=timezone.localtime(past.start_time).date()).exists()
+                day = timezone.localtime(past.start_time).date()
+                for u in rnd.sample(users[:14], size):
+                    m = u.memberships.filter(status="active", start_date__lte=day).first()
+                    came = GymVisit.objects.filter(user=u, day=day).exists() or (m is not None and rnd.random() < show)
+                    if came and m and not GymVisit.objects.filter(user=u, day=day).exists():
+                        GymVisit.objects.create(user=u, membership=m, day=day)
                     Booking.objects.create(user=u, session=past, status="attended" if came else "no-show",
                                            attendance_source="scan" if came else "auto")
 
@@ -126,10 +133,39 @@ class Command(BaseCommand):
         for u in User.objects.filter(profile__role="member"):
             gamification.rebuild(u)
 
+        # ---------------- week 14 (Radmir): data for the new features
+        self.staff("Gate Tablet", "gate@gym.kz", "gate")                       # Bakhyt: turnstile tablet
+        marat = Trainer.objects.create(full_name="Marat Akhmetov", specialization="Functional, HIIT", phone="+7 705 444 2211",
+                                       user=self.staff("Marat Akhmetov", "marat@gym.kz", "trainer"))
+        func = ClassSession.objects.get(class_name="Functional")               # Ruslan: a class with a co-trainer
+        func.co_trainers.add(marat)
+        for week in range(3):                                                  # Marat's own weekly HIIT
+            ClassSession.objects.create(trainer=marat, class_name="HIIT", room="Hall C", capacity=14,
+                                        start_time=now + timedelta(days=1 + 7 * week, hours=2))
+        # Nizhat: ratings of the past classes (Aliya's yoga is loved, Daniyar's boxing is so-so) + waiting lists
+        notes = {5: ["Best class of the week", "Great energy", "Loved the stretching at the end"],
+                 4: ["Good, a bit crowded", "Nice music"], 3: ["Too fast for me", "Started late"], 2: ["Too crowded"]}
+        for b in Booking.objects.filter(status="attended", session__start_time__lt=now).select_related("session"):
+            stars = rnd.choice([5, 5, 5, 4]) if b.session.class_name == "Yoga" else rnd.choice([4, 3, 3, 2, 4])
+            ClassRating.objects.create(booking=b, stars=stars, comment=rnd.choice(notes[stars] + [""]))
+        for past in ClassSession.objects.filter(class_name="Yoga", start_time__lt=now):
+            for u in users[14:17]:
+                WaitlistEntry.objects.create(user=u, session=past, status="expired")
+        # Askhat: personal training of member1: program, favorites, two rated workouts
+        from booking import workout_plan as wp
+        TrainingProgram.objects.create(user=users[0], days_per_week=3, split="full")
+        for ex in ("goblet_squat", "db_row", "hip_thrust"):
+            FavoriteExercise.objects.create(user=users[0], exercise=ex)
+        for k, (day, stars, note) in enumerate((("full_a", 4, "Good, the rows were hard"), ("full_b", 5, ""))):
+            when = timezone.localtime() - timedelta(days=4 - 2 * k)
+            WorkoutSession.objects.create(user=users[0], day=when.date(), program_day=day, status="finished",
+                                          items=[dict(i, done=True) for i in wp.build_day(users[0], day, today=when.date())],
+                                          started_at=when - timedelta(hours=1), finished_at=when, rating=stars, comment=note)
+
         admin = User.objects.create_superuser("admin", "admin@gym.kz", "admin12345")
         boss, _ = create_staff(admin, "Aigerim Manager", "manager@gym.kz", "admin", "+7 701 555 0000")
         boss.set_password("gym12345"); boss.save()
         boss.profile.must_change_password = False; boss.profile.save()
         self.stdout.write(self.style.SUCCESS(
-            "Done. Member: member1@gym.kz · Trainer: daniyar@gym.kz · Front desk: reception@gym.kz · "
-            "Manager: manager@gym.kz (password gym12345) · Admin: admin / admin12345"))
+            "Done. Member: member1@gym.kz · Trainer: aliya@gym.kz, daniyar@gym.kz · Front desk: reception@gym.kz · "
+            "Turnstile: gate@gym.kz · Manager: manager@gym.kz (password gym12345) · Admin: admin / admin12345"))
