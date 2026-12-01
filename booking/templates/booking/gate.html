@@ -12,7 +12,7 @@
 {% if role != "gate" %}<section class="stack gap8 gatelog"><span class="tag">Last scans at the turnstile</span><div class="list">{% for r in recent %}<div class="between"><span>{% if r.user %}{{ r.user.get_full_name }}{% else %}unknown code{% endif %}</span><span class="center"><span class="pill {% if r.ok %}on{% endif %}">{% if r.ok %}allowed{% else %}refused{% endif %}</span><span class="mono mute">{{ r.created_at|date:"H:i" }}</span></span></div>{% empty %}<p class="mute">No scans yet</p>{% endfor %}</div></section>{% endif %}
 <form id="gateform" hidden>{% csrf_token %}</form>
 </div>
-<script src="{% static 'booking/scanner.js' %}"></script>
+<script src="{% static 'booking/scanner.js' %}?v={{ asset_v }}"></script>
 <script>
 /* Bakhyt (week 14): turnstile screen. Green = come in (visit counted), red = go to the front desk. */
 (function(){

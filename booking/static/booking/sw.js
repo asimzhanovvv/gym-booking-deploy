@@ -2,8 +2,8 @@
    Pages: network first (always fresh data), if there is no internet -> the last saved copy of the page,
    and if there is none -> /offline/. So the pass with the barcode opens even without internet.
    Static files (css, icons, fonts): cache first. */
-const VERSION = 'quat-v11';   // change the number when css / js change, so phones load the new files
-const PRECACHE = ['/offline/', '/static/booking/app.css', '/static/booking/app.js', '/static/booking/icons/icon-192.png'];
+const VERSION = 'quat-v12';   // change the number when css / js change, so phones load the new files
+const PRECACHE = ['/offline/', `/static/booking/app.css?v=${VERSION}`, `/static/booking/app.js?v=${VERSION}`, '/static/booking/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

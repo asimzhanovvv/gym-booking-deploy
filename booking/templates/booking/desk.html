@@ -39,7 +39,7 @@
 <div>{% for m in waiting %}<a class="between" style="padding:12px 0;border-top:1px solid var(--line);text-decoration:none" href="{% url 'desk' %}?code={{ m.user.profile.code }}"><span><strong>{{ m.user.get_full_name|default:m.user.username }}</strong> <span class="mute">· {{ m.plan.name }}</span></span><span class="mono">{{ m.plan.price|floatformat:0 }} ₸</span></a>
 {% empty %}<p class="mute" style="padding:12px 0;border-top:1px solid var(--line)">No pending payments</p>{% endfor %}</div></section>
 </div></div>
-<script src="{% static 'booking/scanner.js' %}"></script>
+<script src="{% static 'booking/scanner.js' %}?v={{ asset_v }}"></script>
 <script>
 (function(){var btn=document.getElementById('camerabtn'),box=document.getElementById('scanner'),f=document.getElementById('scanform'),cam=null;
 function stop(){if(cam){cam.stop();cam=null;}box.hidden=true;btn.hidden=false;}
