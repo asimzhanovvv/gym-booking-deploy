@@ -6,8 +6,10 @@ bar with "Log in" appeared for the admin on /staff/).
 """
 from django.urls import reverse
 
+from .i18n import get_lang
 from .services import get_role
 
+THEMES = [("dark", "Dark", "moon"), ("light", "Light", "sun"), ("auto", "System", "auto")]   # Radmir, week 14
 LANGUAGES = [("en", "EN", "English"), ("ru", "RU", "Русский"), ("kk", "KZ", "Қазақша"), ("zh", "中文", "中文")]
 
 # (url name, label, icon, big center button, url names that light this tab)
@@ -46,7 +48,9 @@ def nav(request):
     tabs = [{"url": reverse(name), "label": label, "icon": icon, "main": main, "on": current in names}
             for name, label, icon, main, names in TABS[role]]
     unread = request.user.notifications.filter(read_at__isnull=True).count() if request.user.is_authenticated else 0
-    lang = request.session.get("lang", "en")
-    return {"languages": LANGUAGES, "lang_label": dict((c, s) for c, s, _ in LANGUAGES).get(lang, "EN"),
+    lang = get_lang(request)
+    theme = request.COOKIES.get("theme", "dark")
+    theme = theme if theme in ("dark", "light", "auto") else "dark"
+    return {"theme": theme, "themes": THEMES, "theme_icon": dict((c, i) for c, _, i in THEMES)[theme],"languages": LANGUAGES, "lang_label": dict((c, s) for c, s, _ in LANGUAGES).get(lang, "EN"),
             "unread": unread, "role": role, "tabs": tabs, "initials": initials,
             "photo": "f" if gender == "f" else "m", "lang": lang}

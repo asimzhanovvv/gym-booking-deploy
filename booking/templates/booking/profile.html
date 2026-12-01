@@ -18,20 +18,20 @@
 
 <section class="card"><div class="between"><span class="center" style="gap:10px"><svg width="22" height="22" aria-hidden="true"><use href="#i-cal"/></svg><strong>Activity</strong></span>
 <span class="center"><a class="iconbtn" href="?tab=stats&y={{ prev.0 }}&m={{ prev.1 }}" aria-label="Previous month">‹</a><strong>{{ month.title }}</strong><a class="iconbtn" href="?tab=stats&y={{ next.0 }}&m={{ next.1 }}" aria-label="Next month">›</a></span></div>
-<div class="calendar">{% for d in weekdays %}<span class="dn">{{ d }}</span>{% endfor %}
+<div class="actgrid"><div class="stack gap8"><div class="calendar">{% for d in weekdays %}<span class="dn">{{ d }}</span>{% endfor %}
 {% for week in calendar %}{% for c in week %}<span class="d {% if not c.in_month %}out{% endif %} {% if c.gym %}gym{% endif %} {% if c.cls %}cls{% endif %} {% if c.noshow %}noshow{% endif %} {% if c.today %}today{% endif %}">{{ c.day.day }}</span>{% endfor %}{% endfor %}</div>
 <div class="center mute" style="font-size:13px"><span class="pill on">gym day</span><span>• class</span><span class="pill" style="border-color:var(--red)">no-show</span></div>
-<div class="tiles">
+</div><div class="tiles">
 <div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-code"/></svg>Visits</span><div class="num">{{ month.visits }}</div></div>
 <div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-cal"/></svg>Classes</span><div class="num">{{ month.classes }}</div></div>
 <div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-flame"/></svg>Flames</span><div class="num">{{ month.flames }}</div></div>
-<div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-target"/></svg>Attendance</span><div class="num">{% if month.rate is None %}-{% else %}{{ month.rate }}%{% endif %}</div><span class="mute" style="font-size:13px">{{ month.noshows }} no-shows</span></div></div></section>
+<div class="tile"><span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-target"/></svg>Attendance</span><div class="num">{% if month.rate is None %}-{% else %}{{ month.rate }}%{% endif %}</div><span class="mute" style="font-size:13px">{{ month.noshows }} no-shows</span></div></div></div></section>
 
 <div class="grid g2">
 <section class="card"><span class="tag">Gym days per week · 12 weeks</span>
 <div class="bars">{% for b in weeks %}<div><i class="{% if not b.value %}zero{% endif %}" style="height:{{ b.pct }}%"></i><span>{{ b.value }}</span></div>{% endfor %}</div></section>
 <section class="card weight"><div class="between"><span class="tag">Weight</span>{% if weight.change is not None %}<span class="mono">{{ weight.last }} kg{% if weight.points|length > 1 %} · {% if weight.change > 0 %}+{% endif %}{{ weight.change }}{% endif %}</span>{% endif %}</div>
-{% if weight.points %}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{ weight.path }}" fill="none" stroke="var(--red)" stroke-width="2" vector-effect="non-scaling-stroke"/>{% for p in weight.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="1.6" fill="#fff"/>{% endfor %}</svg>
+{% if weight.points %}<div class="wchart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{ weight.path }}" fill="none" stroke="var(--red)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>{% for p in weight.points %}<i style="left:{{ p.x }}%;top:{{ p.y }}%" title="{{ p.kg }} kg"></i>{% endfor %}</div>
 {% else %}<p class="mute">Add your weight in the profile to see the progress.</p>{% endif %}
 <a href="?tab=edit">Update my data</a></section></div>
 {% endif %}

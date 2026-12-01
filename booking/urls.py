@@ -34,6 +34,7 @@ urlpatterns = [
     path("desk/activate/<int:membership_id>/", views.desk_activate, name="desk_activate"),
     path("report/", views.report_view, name="report"),
     path("lang/<str:code>/", views.set_lang, name="set_lang"),
+    path("theme/<str:mode>/", views.set_theme, name="set_theme"),
     path("staff/", views.staff_view, name="staff"),
     path("staff/<int:user_id>/", views.staff_action, name="staff_action"),
     path("password/", views.password_change_view, name="password_change"),

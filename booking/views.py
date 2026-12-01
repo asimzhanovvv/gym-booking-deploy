@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import gamification, stats
-from .i18n import CODES, search_words
+from .i18n import CODES, LANG_COOKIE, get_lang, remember_lang, search_words
 from .models import (Booking, ClassSession, GymVisit, MemberProfile, Membership, MembershipPlan, Notification, Payment,
                      Trainer, WaitlistEntry)
 from .security import MAX_FAILS, WARN_FROM, attempts_left, client_ip, lock_seconds
@@ -125,8 +125,14 @@ def login_view(request):
             if user:
                 login(request, user)
                 if getattr(getattr(user, "profile", None), "must_change_password", False):
-                    return redirect("password_change")          # Ruslan: staff with a temporary password
-                return redirect(request.GET.get("next") or HOME.get(get_role(user), "schedule"))
+                    response = redirect("password_change")      # Ruslan: staff with a temporary password
+                else:
+                    response = redirect(request.GET.get("next") or HOME.get(get_role(user), "schedule"))
+                # Radmir (week 14): a new device takes the language of the account, otherwise the device choice is saved
+                profile = getattr(user, "profile", None)
+                device = request.COOKIES.get(LANG_COOKIE)
+                lang = device or (profile.lang if profile and profile.lang else get_lang(request))
+                return remember_lang(request, response, lang)
             messages.error(request, "Wrong email or password")
             left = attempts_left(email)
             wait = lock_seconds(email, client_ip(request))
@@ -379,7 +385,7 @@ def workouts_view(request):
     """Radmir (week 13): plan for the goal from Askhat's exercise research + optional AI coach."""
     from . import ai_coach
     profile = getattr(request.user, "profile", None)
-    lang = request.session.get("lang", "en")
+    lang = get_lang(request)
     if request.method == "POST" and profile:
         try:
             ai_coach.ask_ai(request.user, lang, gamification.streak(request.user))
@@ -507,10 +513,25 @@ def report_view(request):
 
 
 # ---------------------------------------------------------------- language switch EN / RU / KK / ZH (texts: Askhat, booking/i18n*.py)
-def set_lang(request, code):
-    request.session["lang"] = code if code in CODES else "en"
+def back_or(request, default="schedule"):
     back = request.META.get("HTTP_REFERER") or ""
-    return redirect(back if back.startswith(("http://" + request.get_host(), "https://" + request.get_host())) else "schedule")
+    return redirect(back if back.startswith(("http://" + request.get_host(), "https://" + request.get_host())) else default)
+
+
+def set_lang(request, code):
+    """Radmir (week 14): session + cookie for a year + account, so the language is not lost (see i18n.get_lang)."""
+    return remember_lang(request, back_or(request), code)
+
+
+THEMES = ("dark", "light", "auto")
+
+
+def set_theme(request, mode):
+    """Radmir (week 14): dark / light / like the phone. Saved in a cookie on this device.
+    With JavaScript the page changes at once without this request (app.js), this URL is the fallback."""
+    response = back_or(request)
+    response.set_cookie("theme", mode if mode in THEMES else "dark", max_age=60 * 60 * 24 * 365, samesite="Lax")
+    return response
 
 
 # ---------------------------------------------------------------- Ruslan: staff accounts (admin only)

@@ -1,7 +1,8 @@
 /* QUAT gym · app behaviour · Radmir (week 13)
    1. service worker (PWA)          2. Liquid Glass tab bar: tap, or hold and drag the lens to another tab
    3. dropdown menus (language, account)   4. feels like an app: no pinch zoom, no double tap zoom,
-   no keyboard popping up by itself (autofocus only with a mouse, e.g. the barcode field at the desk) */
+   no keyboard popping up by itself (autofocus only with a mouse, e.g. the barcode field at the desk)
+   week 14: 5. theme dark / light / system without reloading   6. every <select> becomes our glass dropdown */
 (function () {
   'use strict';
 
@@ -9,36 +10,52 @@
     addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
   }
 
-  /* ---------- 2. tab bar with a draggable glass lens ---------- */
+  /* ---------- 2. tab bar with a draggable glass lens (phones and tablets) ----------
+     week 14: smooth on phones. The sizes are measured once when the finger touches the bar, the lens moves
+     with translate3d once per frame (requestAnimationFrame) and without CSS transition while dragging,
+     the spring animation is used only when the finger is released. */
   var bar = document.querySelector('.tabbar');
-  if (bar) {
+  if (bar && getComputedStyle(bar).display !== 'none') {
     var lens = bar.querySelector('.lens');
     var tabs = Array.prototype.slice.call(bar.querySelectorAll('a'));
     var current = bar.querySelector('a.on');
-    var drag = null;
+    var drag = null, frame = 0, geo = null;
 
-    function place(el, x) {                       // x = finger position, or the center of a tab
+    function measure() {
       var b = bar.getBoundingClientRect();
-      var w = tabs.length ? b.width / tabs.length : 0;
-      var left;
-      if (typeof x === 'number') {
-        left = Math.min(Math.max(x - b.left - w / 2, 6), b.width - w - 6);
-      } else if (el) {
-        var r = el.getBoundingClientRect();
-        left = r.left - b.left + (r.width - w) / 2;
-      } else { lens.style.opacity = 0; return; }
+      geo = { left: b.left, width: b.width, w: tabs.length ? b.width / tabs.length : 0,
+              tabs: tabs.map(function (a) { var r = a.getBoundingClientRect(); return { a: a, l: r.left, r: r.right }; }) };
+    }
+    function moveTo(left) {
+      lens.style.transform = 'translate3d(' + left + 'px,0,0)';
+    }
+    function leftFor(el) {
+      for (var i = 0; i < geo.tabs.length; i++) if (geo.tabs[i].a === el) {
+        var t = geo.tabs[i]; return t.l - geo.left + (t.r - t.l - geo.w) / 2;
+      }
+      return 0;
+    }
+    function place(el) {
+      measure();
+      if (!el) { lens.style.opacity = 0; return; }
       lens.style.opacity = 1;
-      lens.style.width = w + 'px';
-      lens.style.transform = 'translateX(' + left + 'px)';
+      lens.style.width = geo.w + 'px';
+      moveTo(leftFor(el));
+    }
+    function follow(x) {                           // finger position -> lens, clamped to the bar
+      moveTo(Math.min(Math.max(x - geo.left - geo.w / 2, 6), geo.width - geo.w - 6));
     }
     function tabAt(x) {
-      for (var i = 0; i < tabs.length; i++) {
-        var r = tabs[i].getBoundingClientRect();
-        if (x >= r.left && x <= r.right) return tabs[i];
-      }
+      for (var i = 0; i < geo.tabs.length; i++) if (x >= geo.tabs[i].l && x <= geo.tabs[i].r) return geo.tabs[i].a;
       return null;
     }
-    function hover(t) { tabs.forEach(function (a) { a.classList.toggle('hover', a === t); }); }
+    var hovered = null;
+    function hover(t) {
+      if (t === hovered) return;
+      if (hovered) hovered.classList.remove('hover');
+      if (t) t.classList.add('hover');
+      hovered = t;
+    }
 
     bar.classList.add('no-anim');
     place(current);
@@ -48,31 +65,40 @@
     bar.addEventListener('dragstart', function (e) { e.preventDefault(); });   // a link must not be dragged away
     bar.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      drag = { x0: e.clientX, moved: false, id: e.pointerId };
-      bar.setPointerCapture(e.pointerId);
-      bar.classList.add('pressing');
-      place(null, e.clientX);
+      measure();
+      lens.style.opacity = 1;
+      lens.style.width = geo.w + 'px';
+      drag = { x0: e.clientX, x: e.clientX, moved: false };
+      try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+      bar.classList.add('pressing', 'dragging');
+      follow(e.clientX);
       hover(tabAt(e.clientX));
     });
     bar.addEventListener('pointermove', function (e) {
       if (!drag) return;
+      drag.x = e.clientX;
       if (Math.abs(e.clientX - drag.x0) > 6) drag.moved = true;
-      place(null, e.clientX);
-      hover(tabAt(e.clientX));
+      if (!frame) frame = requestAnimationFrame(function () {
+        frame = 0;
+        if (!drag) return;
+        follow(drag.x);
+        hover(tabAt(drag.x));
+      });
     });
     function end(e, cancel) {
       if (!drag) return;
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
       var t = cancel ? null : tabAt(e.clientX);
-      bar.classList.remove('pressing');
+      bar.classList.remove('dragging', 'pressing');  // spring transition comes back for the last move
       hover(null);
       drag = null;
       if (t && t !== current) {
-        place(t);
+        moveTo(leftFor(t));
         tabs.forEach(function (a) { a.classList.toggle('on', a === t); });
         current = t;
-        setTimeout(function () { location.href = t.href; }, 140);   // let the lens arrive first
-      } else {
-        place(current);
+        setTimeout(function () { location.href = t.href; }, 120);   // let the lens arrive first
+      } else if (current) {
+        moveTo(leftFor(current));
       }
     }
     bar.addEventListener('pointerup', function (e) { end(e, false); });
@@ -99,15 +125,111 @@
   ['gesturestart', 'gesturechange'].forEach(function (ev) {          // iOS pinch zoom
     document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
   });
-  document.addEventListener('touchmove', function (e) {               // pinch with two fingers
-    if (e.touches && e.touches.length > 1) e.preventDefault();
-  }, { passive: false });
-  var lastTouch = 0;                                                  // double tap zoom
-  document.addEventListener('touchend', function (e) {
-    var now = Date.now();
-    if (now - lastTouch < 300 && !e.target.closest('input,textarea,select')) e.preventDefault();
-    lastTouch = now;
-  }, { passive: false });
+  // week 14: no more non-passive touchmove / touchend listeners on the whole page: they made the phone wait for
+  // JavaScript on every scroll. Pinch and double tap zoom are blocked by CSS (touch-action: pan-y on body).
+
+  /* ---------- 5. theme ---------- */
+  var root = document.documentElement;
+  var sysLight = matchMedia('(prefers-color-scheme: light)');
+  function applyTheme(mode) {
+    var real = mode === 'auto' ? (sysLight.matches ? 'light' : 'dark') : mode;
+    root.classList.add('theming');
+    root.dataset.mode = mode;
+    root.dataset.theme = real;
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.content = real === 'light' ? '#F4F2EE' : '#0B0B0C';
+    setTimeout(function () { root.classList.remove('theming'); }, 300);
+  }
+  document.querySelectorAll('[data-theme-set]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var mode = a.dataset.themeSet;
+      document.cookie = 'theme=' + mode + ';path=/;max-age=31536000;samesite=lax';
+      applyTheme(mode);
+      document.querySelectorAll('[data-theme-set]').forEach(function (b) { b.classList.toggle('on', b === a); });
+      var menu = a.closest('details'); if (menu) menu.open = false;
+    });
+  });
+  var onSys = function () { if (root.dataset.mode === 'auto') applyTheme('auto'); };
+  if (sysLight.addEventListener) sysLight.addEventListener('change', onSys); else if (sysLight.addListener) sysLight.addListener(onSys);
+
+  /* ---------- 6. our dropdown instead of the system <select> ---------- */
+  function dropdown(sel) {
+    if (sel.dataset.native !== undefined || sel.multiple || sel.closest('.dd')) return;
+    var box = document.createElement('div');
+    box.className = 'dd';
+    sel.parentNode.insertBefore(box, sel);
+    box.appendChild(sel);
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ddbtn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    var label = sel.closest('label');
+    if (label && label.firstChild && label.firstChild.nodeType === 3) btn.setAttribute('aria-label', label.firstChild.textContent.trim());
+    btn.innerHTML = '<span></span><svg class="chev" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg>';
+    var list = document.createElement('div');
+    list.className = 'pop glass ddlist';
+    list.setAttribute('role', 'listbox');
+    list.hidden = true;
+    box.appendChild(btn);
+    box.appendChild(list);
+    function sync() {
+      var o = sel.options[sel.selectedIndex];
+      btn.firstChild.textContent = o ? o.textContent : '';
+      btn.classList.toggle('empty', !o || o.value === '');
+    }
+    function build() {
+      list.innerHTML = '';
+      Array.prototype.forEach.call(sel.options, function (o, i) {
+        var a = document.createElement('a');
+        a.href = '#';
+        a.setAttribute('role', 'option');
+        a.dataset.i = i;
+        a.className = i === sel.selectedIndex ? 'on' : '';
+        a.innerHTML = '<span class="nt"></span><i aria-hidden="true">✓</i>';
+        a.firstChild.textContent = o.textContent;
+        list.appendChild(a);
+      });
+    }
+    function open(v) {
+      if (v) { build(); closeAll(box); }
+      list.hidden = !v;
+      box.classList.toggle('open', v);
+      btn.setAttribute('aria-expanded', v ? 'true' : 'false');
+      if (v) { var on = list.querySelector('.on') || list.firstChild; if (on) on.focus(); }
+    }
+    function choose(i) {
+      sel.selectedIndex = i;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sync(); open(false); btn.focus();
+    }
+    btn.addEventListener('click', function () { open(list.hidden); });
+    list.addEventListener('click', function (e) {
+      var a = e.target.closest('a'); if (!a) return;
+      e.preventDefault(); choose(+a.dataset.i);
+    });
+    list.addEventListener('keydown', function (e) {
+      var items = Array.prototype.slice.call(list.children), k = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (items[k + 1] || items[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (items[k - 1] || items[items.length - 1]).focus(); }
+      else if (e.key === 'Escape') { open(false); btn.focus(); }
+    });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(true); }
+    });
+    sel.addEventListener('change', sync);
+    box._close = function () { open(false); };
+    sync();
+  }
+  function closeAll(except) {
+    document.querySelectorAll('.dd.open').forEach(function (d) { if (d !== except && d._close) d._close(); });
+  }
+  document.querySelectorAll('select').forEach(dropdown);
+  document.addEventListener('click', function (e) { if (!e.target.closest('.dd')) closeAll(null); });
+  window.quatDropdown = dropdown;                      // pages that add a <select> later can call it
 
   if (matchMedia('(pointer: fine)').matches) {                       // keyboard opens only on a computer
     var f = document.querySelector('[data-autofocus-desktop]');

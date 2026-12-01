@@ -28,6 +28,8 @@ class MemberProfile(models.Model):
     goal = models.CharField(max_length=20, choices=GOAL, blank=True)
     # Week 13 · Ruslan: staff account created by the admin gets a temporary password and must change it
     must_change_password = models.BooleanField(default=False)
+    # Week 14 · Radmir: chosen language follows the account to a new phone / computer (en / ru / kk / zh)
+    lang = models.CharField(max_length=2, blank=True)
 
     @property
     def code(self):

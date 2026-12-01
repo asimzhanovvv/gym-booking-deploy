@@ -319,6 +319,12 @@ WORDS = re.compile(r"\b(" + "|".join(DAYS) + r")\b(?=,? \d)")
 # week 13 · Askhat: Kazakh and Chinese
 from .i18n_kk import DAYS_KK, KK, RULES_KK  # noqa: E402
 from .i18n_zh import DAYS_ZH, RULES_ZH, ZH  # noqa: E402
+from . import i18n_week14 as W14  # noqa: E402   week 14: texts of all members in one file
+
+for _en, _ru, _kk, _zh in W14.TEXTS:
+    RU[_en], KK[_en], ZH[_en] = _ru, _kk, _zh
+for _p, _ru, _kk, _zh in W14.RULES:
+    RULES.append((re.compile(_p), _ru)); RULES_KK.append((_p, _kk)); RULES_ZH.append((_p, _zh))
 
 
 def _lang(texts, rules, days):
@@ -371,13 +377,36 @@ def search_words(q):
     return [en for L in LANGS.values() for en, tr in L["texts"].items() if q in tr.lower() and len(en) < 40]
 
 
+LANG_COOKIE = "lang"
+YEAR = 60 * 60 * 24 * 365
+
+
+def get_lang(request):
+    """Week 14 · Radmir: the language survives log out / log in and a restart of the phone app.
+    Order: session -> cookie on this device (1 year) -> English."""
+    lang = request.session.get("lang") or request.COOKIES.get(LANG_COOKIE) or "en"
+    return lang if lang in CODES else "en"
+
+
+def remember_lang(request, response, lang):
+    """Save the choice in the session, in a cookie for a year and in the account (other devices)."""
+    lang = lang if lang in CODES else "en"
+    request.session["lang"] = lang
+    response.set_cookie(LANG_COOKIE, lang, max_age=YEAR, samesite="Lax")
+    profile = getattr(request.user, "profile", None) if request.user.is_authenticated else None
+    if profile is not None and profile.lang != lang:
+        profile.lang = lang
+        profile.save(update_fields=["lang"])
+    return response
+
+
 class TranslateMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         response = self.get_response(request)
-        lang = request.session.get("lang", "en")
+        lang = get_lang(request)
         if (lang in LANGS and not request.path.startswith("/admin")
                 and response.get("Content-Type", "").startswith("text/html") and not response.streaming):
             response.content = translate_html(response.content.decode("utf-8"), lang).encode("utf-8")
