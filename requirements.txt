@@ -1,3 +1,4 @@
 Django>=5.2,<7
 gunicorn>=23
 segno>=1.6
+whitenoise>=6.7
